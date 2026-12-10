@@ -134,7 +134,10 @@ with right:
 st.divider()
 st.subheader("Draft an email")
 api_key = ui.secret("anthropic", "api_key")
-ms = ui.secret_section("microsoft")
+try:
+    ms = dict(st.secrets["microsoft"])
+except Exception:
+    ms = {}
 if not api_key:
     st.info("Add your Anthropic API key to secrets ([anthropic] api_key) to draft emails with Claude.")
 else:
