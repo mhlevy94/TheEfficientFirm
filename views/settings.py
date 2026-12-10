@@ -73,6 +73,8 @@ with me_tab:
             "website": "Website", "home_address": "Home address (for distances and routes)",
             "home_lat": "Home latitude", "home_lon": "Home longitude",
             "proof_line": "Proof line the email drafter adapts (use your measured client result)",
+            "business_about": "What you do, in your own words (the email drafter explains your business from this)",
+            "offer": "Your standard offer (the email drafter's call to action)",
             "touch_channels": "Channels that count as touches (comma separated)",
             "ads_monthly_budget": "Google Ads monthly budget ($, for pacing)",
             "search_radius_mi": "Prospect search radius (miles)",
@@ -80,8 +82,13 @@ with me_tab:
             "places_pages_per_search": "Google Maps pages per search (1 = up to 20 results; more costs more)",
             "skip_weekends": "Move sequence steps that land on Saturday or Sunday to Monday (yes/no)",
         }
+        from lib.drafter import DEFAULT_ABOUT, DEFAULT_OFFER
+        long_defaults = {"business_about": DEFAULT_ABOUT, "offer": DEFAULT_OFFER}
         for k, label in labels.items():
-            vals[k] = st.text_input(label, app.get(k, "") or "")
+            if k in long_defaults:
+                vals[k] = st.text_area(label, app.get(k) or long_defaults[k], height=110)
+            else:
+                vals[k] = st.text_input(label, app.get(k, "") or "")
         st.caption("Blank fields fall back to the defaults in the app's secrets ([defaults] section).")
         if st.form_submit_button("Save", type="primary"):
             db.set_app_settings(vals)

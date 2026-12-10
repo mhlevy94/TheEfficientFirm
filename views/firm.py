@@ -3,8 +3,31 @@ import urllib.parse
 import pandas as pd
 import streamlit as st
 
-from lib import db, ui
+from lib import db, outlook, ui
 from lib.drafter import DEFAULT_MODEL, draft_email
+
+OUTLOOK_SETUP = """
+This lets the app put drafts straight into your Outlook Drafts folder. It can only create drafts; it never sends.
+
+1. Go to **entra.microsoft.com** and sign in as your Microsoft 365 admin.
+2. **App registrations > New registration**. Name it *Efficient Firm drafts*, keep "Single tenant", no redirect URI. Register.
+3. On the app's **Overview**, copy the **Application (client) ID** and **Directory (tenant) ID**.
+4. **API permissions > Add a permission > Microsoft Graph > Application permissions**, tick **Mail.ReadWrite**, add it,
+   then click **Grant admin consent**.
+5. **Certificates & secrets > New client secret** (24 months). Copy the secret's **Value** right away.
+6. In Streamlit, open the app's **Settings > Secrets**, add this block and save:
+
+```toml
+[microsoft]
+tenant_id = "the Directory (tenant) ID"
+client_id = "the Application (client) ID"
+client_secret = "the secret Value"
+mailbox = "you@yourdomain.com"
+```
+
+Mail.ReadWrite as an application permission can reach every mailbox in your Microsoft 365 organization. If you're
+the only user, that's just yours. If you add staff later, ask and we can restrict it to one mailbox.
+"""
 
 f, touches, settings = ui.load()
 ui.require_firms(f, "the Firm page")
@@ -111,41 +134,88 @@ with right:
 st.divider()
 st.subheader("Draft an email")
 api_key = ui.secret("anthropic", "api_key")
+ms = ui.secret_section("microsoft")
 if not api_key:
     st.info("Add your Anthropic API key to secrets ([anthropic] api_key) to draft emails with Claude.")
 else:
     app = settings["app"]
     if not app.get("business_address"):
-        st.warning("Add your business address on the Settings page. Every cold email needs it (CAN-SPAM).")
+        st.warning("Add your business mailing address on Settings > You and your business. "
+                   "Every cold email needs it (CAN-SPAM); the draft shows a placeholder until you do.")
     c1, c2 = st.columns([3, 1])
-    step_text = c1.text_input("What this email is for", r["next_sequence_step"] or "Day 1: personal email", help="Tells Claude which step this is. Pre-filled with the firm's next sequence step.")
-    if c2.button("Draft with Claude", type="primary", width="stretch", help="Reads their website and this record, then drafts a short personal email. Nothing is sent."):
-        with st.spinner("Reading their website and drafting..."):
+    step_text = c1.text_input(
+        "What this email is for", r["do_next"] or r["next_sequence_step"] or "Day 1: personal email",
+        key=f"step_{sel}",
+        help="Tells Claude which email to write. Pre-filled with this firm's next step. You can type your own, "
+             "e.g. 'follow up after our meeting, send the proposal' or 'thank them for the referral'.")
+    if c2.button("Draft with Claude", type="primary", width="stretch",
+                 help="Reads their website, this record and the touch history, then writes a short email "
+                      "in your voice. Nothing is sent."):
+        th = touches[touches["firm_id"] == sel] if len(touches) else touches
+        history = [{"date": ui.date_str(t["touch_date"]), "channel": t["channel"], "outcome": t["outcome"],
+                    "notes": t["notes"]} for _, t in th.sort_values("touch_date").iterrows()] if len(th) else []
+        with st.spinner("Reading their website and drafting (about 15 seconds)..."):
             try:
                 out = draft_email(api_key, r.to_dict(), app, step_text,
-                                  model=ui.secret("anthropic", "model", DEFAULT_MODEL))
+                                  model=ui.secret("anthropic", "model", DEFAULT_MODEL), history=history)
                 st.session_state[f"draft_{sel}"] = out
+                # Write straight into the widgets so a new draft always replaces the old text.
+                st.session_state[f"subj_{sel}"] = out["subject"]
+                st.session_state[f"body_{sel}"] = out["body"]
+                st.session_state.pop(f"outlook_{sel}", None)
             except Exception as e:  # show the API error plainly
                 st.error(f"Drafting failed: {e}")
     out = st.session_state.get(f"draft_{sel}")
     if out:
+        notes_shown = []
         if not out.get("used_website"):
-            st.caption("No website text was available, so the draft uses only what's on this record.")
-        subject = st.text_input("Subject", out.get("subject", ""), key=f"subj_{sel}")
-        body = st.text_area("Body", out.get("body", ""), height=260, key=f"body_{sel}")
-        b1, b2 = st.columns(2)
-        if b1.button("Save draft", help="Keeps this version under Saved drafts on this page."):
+            notes_shown.append("their website couldn't be read, so it used only this record. Add a line to "
+                               "Research notes or Personal detail for a more personal opener")
+        if out.get("warnings"):
+            notes_shown.append("check before sending: it " + "; ".join(out["warnings"]))
+        for n in notes_shown:
+            st.caption("Note: " + n + ".")
+        subject = st.text_input("Subject", key=f"subj_{sel}")
+        body = st.text_area("Body", key=f"body_{sel}", height=340,
+                            help="Edit freely. The signature, address and opt-out line are added for you.")
+        to = r["email"] or ""
+        b1, b2, b3 = st.columns(3)
+        if outlook.configured(ms):
+            if b1.button("Save to Outlook drafts", type="primary", width="stretch",
+                         help=f"Creates a draft in {ms.get('mailbox')}'s Drafts folder"
+                              + (f", addressed to {to}" if to else " with no recipient (this firm has no email yet)")
+                              + ". Nothing is sent."):
+                try:
+                    res = outlook.save_draft(ms, subject, body, to)
+                    db.save_draft(sel, subject, body, status="Outlook draft")
+                    st.session_state[f"outlook_{sel}"] = res.get("web_link") or "saved"
+                except Exception as e:
+                    st.error(str(e))
+        else:
+            b1.button("Save to Outlook drafts", disabled=True, width="stretch",
+                      help="Connect Outlook first: see 'Set up Outlook drafts' below.")
+        if b2.button("Save in this app", width="stretch", help="Keeps this version under Saved drafts below."):
             db.save_draft(sel, subject, body)
             st.toast("Draft saved")
-        if r["email"]:
-            link = f"mailto:{r['email']}?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
-            b2.link_button("Open in my email app", link)
-        st.caption("Nothing is sent from here. Send it yourself, then log the touch above.")
+        if to:
+            link = f"mailto:{to}?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
+            b3.link_button("Open in my email app", link, width="stretch")
+        saved_link = st.session_state.get(f"outlook_{sel}")
+        if saved_link:
+            msg = "Saved to your Outlook Drafts folder" + ("" if to else " (add the recipient there)") + "."
+            if saved_link.startswith("http"):
+                st.success(msg + f" [Open the draft in Outlook]({saved_link})")
+            else:
+                st.success(msg)
+        st.caption("Nothing is sent from here. Send it yourself from Outlook, then log the touch above.")
+    if not outlook.configured(ms):
+        with st.expander("Set up Outlook drafts (one time, about 10 minutes)"):
+            st.markdown(OUTLOOK_SETUP)
     saved = db.drafts(sel)
     if len(saved):
         with st.expander(f"Saved drafts ({len(saved)})"):
             for _, d in saved.iterrows():
-                st.markdown(f"**{d['subject']}** · {pd.to_datetime(d['created_at']).strftime('%b %-d')}")
+                st.markdown(f"**{d['subject']}** · {pd.to_datetime(d['created_at']).strftime('%b %-d')} · {d['status']}")
                 st.text(d["body"])
 
 with st.expander("Danger zone"):

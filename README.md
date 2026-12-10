@@ -39,6 +39,7 @@ The schema turns on row level security for every table, so Supabase's public RES
 
 ### 3. Optional keys
 - **Email drafter:** an Anthropic API key from console.anthropic.com → `[anthropic] api_key`.
+- **Outlook drafts (optional):** an Entra ID app registration with Microsoft Graph application permission `Mail.ReadWrite` (admin consent) → `[microsoft]` tenant_id, client_id, client_secret, mailbox. Steps are on the Firm page under *Set up Outlook drafts*. The app only creates drafts; it has no send call.
 - **Lead finder:** in Google Cloud console, create a project, enable **Places API (New)**, create an API key restricted to that API → `[google] places_api_key`. Google gives a monthly free usage credit; a search costs a few cents beyond it.
 
 ### 4. Google Ads sync
@@ -72,7 +73,8 @@ app.py                  navigation and password gate
 views/                  one file per page
 lib/db.py               Postgres reads and writes
 lib/pipeline.py         sequence, due dates, sizing, scorecard, funnel (pure pandas, tested)
-lib/drafter.py          website reader and Claude email drafter
+lib/drafter.py          website reader and Claude email drafter (prompt, AI-tell checks)
+lib/outlook.py          saves drafts to Outlook through Microsoft Graph
 lib/places.py           Google Places search
 db/schema.sql           tables, RLS, sync_ads function
 db/seed/                firms exported from the Sheet, default settings

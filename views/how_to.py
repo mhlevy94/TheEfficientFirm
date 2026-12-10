@@ -75,8 +75,12 @@ pages = {
     "Pipeline": "**Board** shows firms by stage with their weighted value. **Table** lets you edit many firms at "
                 "once (click a cell, change it, then **Save changes**). **Add a firm** for someone you met.",
     "Firm": "Everything about one firm: details, next action, deal values (quoted, won), touch history, stage "
-            "changes, and the **email drafter**, which reads their website and drafts a personal email with "
-            "Claude. Nothing is ever sent from the app: copy it or open it in your email app.",
+            "changes, and the **email drafter**. It reads their website, this record and the touch history, "
+            "then writes a short email in your voice for whatever you type in *What this email is for* (a first "
+            "email, a follow-up, a proposal nudge). **Save to Outlook drafts** puts it in your Outlook Drafts "
+            "folder, addressed to the firm's email if you have one. Nothing is ever sent from the app: you "
+            "review and send it from Outlook, then log the touch. The better your Research notes and Personal "
+            "detail, the more personal the opener.",
     "Touch log": "Every touch you've logged, with filters. Log a touch for any firm here, or undo one you logged "
                  "by mistake.",
     "Conversion dashboard": "The funnel (how many firms reached each stage), stage-to-stage conversion, weekly "

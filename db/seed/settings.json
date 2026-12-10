@@ -292,7 +292,9 @@
     "ads_monthly_budget": "",
     "search_radius_mi": "10",
     "weekly_new_starts": "25",
-    "places_pages_per_search": "1"
+    "places_pages_per_search": "1",
+    "business_about": "I help small professional-services firms (law, accounting, insurance, real estate, medical and dental offices) get real hours back from AI tools they already pay for, like Microsoft 365 Copilot and ChatGPT. I work on-site with the team, set up the workflows for their actual paperwork, and train people until it sticks. Local, hands-on, no software to buy.",
+    "offer": "a free first hour at their office, working on one real task with their team"
   },
   "lead_searches": [
     [

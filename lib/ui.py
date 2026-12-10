@@ -25,6 +25,13 @@ def secret(section: str, key: str, default=None):
         return default
 
 
+def secret_section(section: str) -> dict:
+    try:
+        return dict(st.secrets[section])
+    except Exception:
+        return {}
+
+
 def require_login() -> None:
     """Simple password gate. Skipped when no password is set in secrets."""
     pw = secret("app", "password")
