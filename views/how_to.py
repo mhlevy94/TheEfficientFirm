@@ -124,7 +124,10 @@ st.markdown(
 st.subheader("Troubleshooting")
 st.markdown(
     """
-- **A page says there are no firms:** build the list on **Lead finder > Find new firms**.
+- **A page says there are no firms:** build the list on **Lead finder > Find new firms**, or upload a CSV there.
+- **"Google's daily search limit ran out":** add the firms found so far, then click **Find new firms** again
+  tomorrow; finished searches aren't repeated in the same session. You can raise the limit in Google Cloud >
+  Places API (New) > Quotas.
 - **Lead finder says to add a key:** the Google Places key goes in the app's secrets under `[google]`.
 - **Google Ads page is empty:** the sync script in Google Ads has to be authorized and run once (Preview).
 - **Something looks stale:** data refreshes within a minute; reload the page to force it.

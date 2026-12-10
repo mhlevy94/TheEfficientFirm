@@ -74,3 +74,25 @@ def test_dates_and_bands():
     assert tax_season_hold(D(2027, 1, 10)) == D(2027, 4, 20)
     assert tax_season_hold(D(2027, 5, 4)) is None
     assert size_band(0) == "1-3" and size_band(149) == "4-10" and size_band(5000) == "26-50"
+
+
+def test_quota_returns_partial_results_and_cache_resumes():
+    from lib.places import QuotaExceeded
+    calls = []
+
+    def limited(text, lat, lon, radius_m):
+        calls.append(text)
+        if len(calls) > 2:
+            raise QuotaExceeded("daily limit")
+        return search(text, lat, lon, radius_m)
+
+    cache = {}
+    df = find_candidates(limited, SEARCHES, ["Parkland"], HOME, 10, ["First American"], cache=cache)
+    assert df.attrs["stopped"] == {"done": 2, "total": 3, "at": "CPA firm in Parkland, FL"}
+    assert sorted(df["name"]) == ["Alpha Title", "Beta Law Group"]
+
+    calls.clear()
+    df2 = find_candidates(search_logged := (lambda t, a, b, r: calls.append(t) or search(t, a, b, r)),
+                          SEARCHES, ["Parkland"], HOME, 10, ["First American"], cache=cache)
+    assert calls == ["CPA firm in Parkland, FL"]  # only the unfinished search hits Google
+    assert df2.attrs["stopped"] is None and "Gamma CPA" in set(df2["name"])

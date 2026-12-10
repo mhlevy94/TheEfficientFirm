@@ -38,8 +38,16 @@ with st.container(border=True):
         except places.PlacesError as e:
             st.error(str(e))
     new = st.session_state.get("refresh")
+    stopped = new.attrs.get("stopped") if new is not None else None
+    if stopped:
+        st.warning(
+            f"Google's daily search limit for your project ran out after {stopped['done']} of {stopped['total']} "
+            "searches. The firms found so far are below and can be added now. Click **Find new firms** again "
+            "tomorrow (the limit resets at midnight Pacific) to finish: searches already done this session are "
+            "reused, and firms you've added are skipped. To raise the limit, open Google Cloud > APIs & Services > "
+            "Places API (New) > Quotas and increase 'SearchTextRequest per day'.")
     if new is not None:
-        if new.empty:
+        if new.empty and not stopped:
             st.success("No new firms: everything the saved searches find is already in your pipeline.")
         else:
             st.caption(f"{len(new)} firms not yet in your pipeline")
@@ -50,6 +58,31 @@ with st.container(border=True):
                 st.session_state.pop("refresh", None)
                 st.toast(f"Added {n} firms")
                 st.rerun()
+
+# ---------- CSV upload ----------
+with st.container(border=True):
+    st.markdown("**Upload a CSV** · add firms from a file (for example the firms.csv export or any list you have)")
+    st.caption("Needs a **name** column. Recognized columns: segment, town, staff_size, owner_name, email, phone, "
+               "website, personal_detail, source, stage, next_action, next_action_date, notes, research_notes, "
+               "address, lat, lon, miles_from_home. Firms already in your pipeline (same name) are skipped.")
+    up = st.file_uploader("CSV file", type="csv", key="lf_csv",
+                          help="Rows with a start date (next_action_date) or a stage other than Prospect keep them. "
+                               "The rest are scheduled like Google Maps results, using the start date and "
+                               "firms-per-week above.")
+    if up is not None:
+        try:
+            preview = pd.read_csv(up, dtype=str, encoding="utf-8-sig").fillna("")
+            up.seek(0)
+            st.caption(f"{len(preview)} rows · columns: {', '.join(preview.columns[:12])}"
+                       + ("..." if len(preview.columns) > 12 else ""))
+            st.dataframe(preview.head(8), hide_index=True, width="stretch")
+            if st.button(f"Import {len(preview)} rows", type="primary",
+                         help="Adds the firms and schedules any without a start date."):
+                added, skipped = list_builder.import_csv(settings, up.getvalue(), start, int(per_week), ui.today())
+                st.toast(f"Imported {added} firms" + (f", skipped {skipped} already in the pipeline" if skipped else ""))
+                st.rerun()
+        except Exception as e:
+            st.error(f"Couldn't read that file: {e}")
 
 st.subheader("One-off search")
 with st.form("search"):

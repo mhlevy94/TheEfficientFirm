@@ -11,7 +11,7 @@ from typing import Callable, Iterable
 import pandas as pd
 
 from lib.pipeline import haversine_miles
-from lib.places import normalize_phone, normalize_site
+from lib.places import QuotaExceeded, normalize_phone, normalize_site
 
 SearchFn = Callable[[str, float, float, float], list[dict]]
 
@@ -46,11 +46,16 @@ def find_candidates(
     exclude_keywords: Iterable[str] = (),
     known: dict | None = None,
     progress: Callable[[float, str], None] | None = None,
+    cache: dict | None = None,
 ) -> pd.DataFrame:
     """Run every saved search in every town, keep firms within the radius, drop chains and duplicates.
 
     searches: (query, segment) pairs in priority order; a firm found by several keeps the first segment.
     known: {"place_ids": set, "names": set, "phones": set, "sites": set} already in the pipeline.
+    cache: search text -> results from earlier runs, reused instead of calling Google again.
+
+    If Google's request quota runs out partway, the firms found so far are returned and
+    df.attrs["stopped"] = {"done": n, "total": N, "at": search text} says where it stopped.
     """
     searches, towns = list(searches), [t for t in towns if t] or [""]
     excl = [k.strip().lower() for k in exclude_keywords if k and k.strip()]
@@ -63,40 +68,53 @@ def find_candidates(
     seen_sites: set[str] = set()
     total = max(len(searches) * len(towns), 1)
     step = 0
-    for query, segment in searches:
-        for town in towns:
-            step += 1
-            text = f"{query} in {town}, FL" if town else query
-            if progress:
-                progress(step / total, text)
-            for p in search(text, home[0], home[1], radius_mi * 1609):
-                pid, name = p.get("place_id"), (p.get("name") or "").strip()
-                if not pid or not name or pid in found or pid in k_ids or name.lower() in k_names:
-                    continue
-                if p.get("lat") is None or p.get("lon") is None:
-                    continue
-                miles = haversine_miles(home[0], home[1], p["lat"], p["lon"])
-                if miles > radius_mi:
-                    continue
-                if any(k in name.lower() for k in excl):
-                    continue
-                ph, site = normalize_phone(p.get("phone")), normalize_site(p.get("website"))
-                if (ph and (ph in k_phones or ph in seen_phones)) or (site and (site in k_sites or site in seen_sites)):
-                    continue
-                if ph:
-                    seen_phones.add(ph)
-                if site:
-                    seen_sites.add(site)
-                found[pid] = {
-                    "name": name, "segment": segment, "town": p.get("town"), "address": p.get("address"),
-                    "lat": p["lat"], "lon": p["lon"], "miles_from_home": miles, "phone": p.get("phone"),
-                    "website": p.get("website"), "place_id": pid,
-                    "staff_size": size_band(p.get("review_count")), "source": "Google Maps",
-                    "research_notes": "Staff size is a first-pass estimate from public client volume.",
-                }
+    stopped = None
+    cache = cache if cache is not None else {}
+    jobs = [(q, seg, t) for q, seg in searches for t in towns]
+    for query, segment, town in jobs:
+        step += 1
+        text = f"{query} in {town}, FL" if town else query
+        if progress:
+            progress(step / total, text)
+        if text in cache:
+            results = cache[text]
+        else:
+            try:
+                results = search(text, home[0], home[1], radius_mi * 1609)
+            except QuotaExceeded:
+                stopped = {"done": step - 1, "total": total, "at": text}
+                break
+            cache[text] = results
+        for p in results:
+            pid, name = p.get("place_id"), (p.get("name") or "").strip()
+            if not pid or not name or pid in found or pid in k_ids or name.lower() in k_names:
+                continue
+            if p.get("lat") is None or p.get("lon") is None:
+                continue
+            miles = haversine_miles(home[0], home[1], p["lat"], p["lon"])
+            if miles > radius_mi:
+                continue
+            if any(k in name.lower() for k in excl):
+                continue
+            ph, site = normalize_phone(p.get("phone")), normalize_site(p.get("website"))
+            if (ph and (ph in k_phones or ph in seen_phones)) or (site and (site in k_sites or site in seen_sites)):
+                continue
+            if ph:
+                seen_phones.add(ph)
+            if site:
+                seen_sites.add(site)
+            found[pid] = {
+                "name": name, "segment": segment, "town": p.get("town"), "address": p.get("address"),
+                "lat": p["lat"], "lon": p["lon"], "miles_from_home": miles, "phone": p.get("phone"),
+                "website": p.get("website"), "place_id": pid,
+                "staff_size": size_band(p.get("review_count")), "source": "Google Maps",
+                "research_notes": "Staff size is a first-pass estimate from public client volume.",
+            }
     cols = ["name", "segment", "town", "address", "lat", "lon", "miles_from_home", "phone", "website",
             "place_id", "staff_size", "source", "research_notes"]
-    return pd.DataFrame(list(found.values()), columns=cols)
+    df = pd.DataFrame(list(found.values()), columns=cols)
+    df.attrs["stopped"] = stopped
+    return df
 
 
 def schedule(

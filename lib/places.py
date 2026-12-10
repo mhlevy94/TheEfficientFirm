@@ -17,6 +17,10 @@ class PlacesError(RuntimeError):
     pass
 
 
+class QuotaExceeded(PlacesError):
+    """Google's per-day (or per-minute) request limit for the project was hit."""
+
+
 def search(api_key: str, query: str, lat: float, lon: float, radius_m: float = 16000,
            max_pages: int = 3) -> list[dict]:
     """Return up to 60 places near (lat, lon) matching the query."""
@@ -29,6 +33,8 @@ def search(api_key: str, query: str, lat: float, lon: float, radius_m: float = 1
     headers = {"X-Goog-Api-Key": api_key, "X-Goog-FieldMask": FIELDS}
     for _ in range(max_pages):
         r = requests.post(SEARCH_URL, json=body, headers=headers, timeout=20)
+        if r.status_code == 429:
+            raise QuotaExceeded(r.text[:300])
         if r.status_code != 200:
             raise PlacesError(f"Google Places returned {r.status_code}: {r.text[:300]}")
         data = r.json()
