@@ -7,6 +7,7 @@ from lib import db, ui
 from lib.drafter import DEFAULT_MODEL, draft_email
 
 f, touches, settings = ui.load()
+ui.require_firms(f, "the Firm page")
 stages = db.options("stage")
 
 names = f.sort_values("name")[["id", "name"]]
@@ -30,8 +31,8 @@ st.caption(
 
 m1, m2, m3, m4 = st.columns(4)
 m1.markdown(f"**Do next**  \n{r['do_next'] or '—'}")
-m2.metric("Due", ui.date_str(r["due"]) or "—")
-m3.metric("Steps done", f"{r['steps_done']} of {len(settings['sequence'])}")
+m2.metric("Due", ui.date_str(r["due"]) or "—", help="When the next step is due: your typed next action date if set, otherwise the sequence day.")
+m3.metric("Steps done", f"{r['steps_done']} of {len(settings['sequence'])}", help="Highest sequence step logged for this firm.")
 m4.metric("Weighted value", ui.money(r["weighted_value"]) or "—",
           help="Est. first-year value from staff size x segment fit / 3 (see Settings)")
 
@@ -47,7 +48,7 @@ with left:
         towns = db.options("town")
         town = c2.selectbox("Town", towns, index=towns.index(r["town"]) if r["town"] in towns else len(towns) - 1)
         bands = [""] + settings["size_bands"]["band"].tolist()
-        size = c3.selectbox("Staff size", bands, index=bands.index(r["staff_size"]) if r["staff_size"] in bands else 0)
+        size = c3.selectbox("Staff size", bands, help="Drives the opportunity estimate. Correct it as you learn more", index=bands.index(r["staff_size"]) if r["staff_size"] in bands else 0)
         c4, c5, c6 = st.columns(3)
         owner = c4.text_input("Owner name", r["owner_name"] or "")
         email = c5.text_input("Email", r["email"] or "")
@@ -56,20 +57,20 @@ with left:
         website = c7.text_input("Website", r["website"] or "")
         sources = db.options("source")
         source = c8.selectbox("Source", sources, index=sources.index(r["source"]) if r["source"] in sources else len(sources) - 1)
-        detail = st.text_input("Personal detail", r["personal_detail"] or "")
+        detail = st.text_input("Personal detail", r["personal_detail"] or "", help="One specific thing about them; the email drafter opens with it.")
         st.markdown("**Next step**")
         c9, c10, c11 = st.columns([1, 2, 1])
-        stage = c9.selectbox("Stage", stages, index=stages.index(r["stage"]) if r["stage"] in stages else 0)
-        next_action = c10.text_input("Next action (overrides the sequence)", r["next_action"] or "")
-        nad = c11.date_input("Next action date", value=r["next_action_date"] if pd.notna(r["next_action_date"]) else None, format="MM/DD/YYYY")
+        stage = c9.selectbox("Stage", stages, help="Where the firm is in the sale. See How To > Stages", index=stages.index(r["stage"]) if r["stage"] in stages else 0)
+        next_action = c10.text_input("Next action (overrides the sequence)", r["next_action"] or "", help="Type a one-off step (e.g. 'Send Setup quote'). It replaces the sequence step until you clear it.")
+        nad = c11.date_input("Next action date", help="When the typed next action is due. Before the sequence starts, this is the start date.", value=r["next_action_date"] if pd.notna(r["next_action_date"]) else None, format="MM/DD/YYYY")
         st.markdown("**Deal**")
         d1, d2, d3, d4 = st.columns(4)
-        quoted = d1.number_input("Quoted value ($)", min_value=0.0, step=100.0, value=float(r["quoted_value"]) if pd.notna(r["quoted_value"]) else 0.0)
-        won = d2.number_input("Won value ($)", min_value=0.0, step=100.0, value=float(r["won_value"]) if pd.notna(r["won_value"]) else 0.0)
+        quoted = d1.number_input("Quoted value ($)", help="What you quoted. Shows as Open quotes on the dashboard.", min_value=0.0, step=100.0, value=float(r["quoted_value"]) if pd.notna(r["quoted_value"]) else 0.0)
+        won = d2.number_input("Won value ($)", help="What they're paying in the first year. Counts as revenue on the dashboard.", min_value=0.0, step=100.0, value=float(r["won_value"]) if pd.notna(r["won_value"]) else 0.0)
         won_date = d3.date_input("Won date", value=pd.to_datetime(r["won_date"]).date() if pd.notna(r["won_date"]) else None, format="MM/DD/YYYY")
         lost_reason = d4.text_input("Lost reason", r["lost_reason"] or "")
         notes = st.text_area("Notes", r["notes"] or "", height=80)
-        research = st.text_area("Research notes", r["research_notes"] or "", height=100)
+        research = st.text_area("Research notes", r["research_notes"] or "", height=100, help="What you learned about the firm: services, staff, offices. The email drafter reads this.")
         if st.form_submit_button("Save", type="primary"):
             if stage == "Won" and not won:
                 st.warning("Saved. Add the won value so the dashboard can count revenue.")
@@ -117,8 +118,8 @@ else:
     if not app.get("business_address"):
         st.warning("Add your business address on the Settings page. Every cold email needs it (CAN-SPAM).")
     c1, c2 = st.columns([3, 1])
-    step_text = c1.text_input("What this email is for", r["next_sequence_step"] or "Day 1: personal email")
-    if c2.button("Draft with Claude", type="primary", width="stretch"):
+    step_text = c1.text_input("What this email is for", r["next_sequence_step"] or "Day 1: personal email", help="Tells Claude which step this is. Pre-filled with the firm's next sequence step.")
+    if c2.button("Draft with Claude", type="primary", width="stretch", help="Reads their website and this record, then drafts a short personal email. Nothing is sent."):
         with st.spinner("Reading their website and drafting..."):
             try:
                 out = draft_email(api_key, r.to_dict(), app, step_text,
@@ -133,7 +134,7 @@ else:
         subject = st.text_input("Subject", out.get("subject", ""), key=f"subj_{sel}")
         body = st.text_area("Body", out.get("body", ""), height=260, key=f"body_{sel}")
         b1, b2 = st.columns(2)
-        if b1.button("Save draft"):
+        if b1.button("Save draft", help="Keeps this version under Saved drafts on this page."):
             db.save_draft(sel, subject, body)
             st.toast("Draft saved")
         if r["email"]:

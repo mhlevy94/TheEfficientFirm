@@ -97,3 +97,15 @@ def test_funnel_uses_history():
 
 def test_haversine():
     assert haversine_miles(26.1224, -80.1373, 26.3683, -80.1289) == 17.0  # Fort Lauderdale to Boca Raton
+
+
+def test_empty_pipeline():
+    empty_f = firms().iloc[0:0]
+    empty_t = touches().iloc[0:0]
+    f = enrich(empty_f, empty_t, SETTINGS)
+    assert len(f) == 0 and "due" in f and "do_next" in f
+    assert len(due_items(f, D(2026, 12, 10))) == 0
+    sc = scorecard(f, empty_t, SETTINGS, [week_start(D(2026, 12, 10))])
+    assert sc.iloc[0]["touches"] == 0
+    fu = funnel(f, pd.DataFrame(columns=["firm_id", "to_stage"]), SEED["lists"]["stage"])
+    assert fu["firms"].sum() == 0

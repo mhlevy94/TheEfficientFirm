@@ -84,9 +84,13 @@ def enrich(firms: pd.DataFrame, touches: pd.DataFrame, settings: dict) -> pd.Dat
             due += dt.timedelta(days=7 - due.weekday())
         return due
 
-    f["next_sequence_step"] = f.apply(next_step, axis=1)
-    f["next_channel"] = f.apply(next_channel, axis=1)
-    f["sequence_due"] = f.apply(seq_due, axis=1)
+    def rowwise(fn):
+        # DataFrame.apply returns a DataFrame (not a Series) when there are no rows
+        return pd.Series([fn(r) for _, r in f.iterrows()], index=f.index, dtype=object)
+
+    f["next_sequence_step"] = rowwise(next_step)
+    f["next_channel"] = rowwise(next_channel)
+    f["sequence_due"] = rowwise(seq_due)
 
     has_action = f["next_action"].fillna("").astype(str).str.strip() != ""
     has_date = f["next_action_date"].notna()
@@ -109,10 +113,13 @@ def enrich(firms: pd.DataFrame, touches: pd.DataFrame, settings: dict) -> pd.Dat
 def due_items(f: pd.DataFrame, today: dt.date, horizon_days: int = 0) -> pd.DataFrame:
     """Firms due on or before today + horizon, oldest first."""
     limit = today + dt.timedelta(days=horizon_days)
-    d = f[f["due"].notna()].copy()
-    d = d[d["due"].apply(lambda x: x <= limit)]
-    d = d[~d["stage"].isin(CLOSED_STAGES) | d["next_action"].fillna("").ne("")]
-    d["overdue_days"] = d["due"].apply(lambda x: (today - x).days)
+    d = f.loc[f["due"].notna()].copy()
+    # Explicit boolean masks with .loc: an empty object Series used with [] selects columns, not rows
+    in_window = pd.Series([x <= limit for x in d["due"]], index=d.index, dtype=bool)
+    d = d.loc[in_window]
+    still_open = ~d["stage"].isin(CLOSED_STAGES) | d["next_action"].fillna("").ne("")
+    d = d.loc[still_open].copy()
+    d["overdue_days"] = pd.Series([(today - x).days for x in d["due"]], index=d.index, dtype=int)
     return d.sort_values(["due", "rank"], na_position="last")
 
 

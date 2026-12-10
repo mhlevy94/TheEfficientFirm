@@ -40,13 +40,13 @@ if not ready:
     with st.form("setup"):
         c1, c2, c3 = st.columns([3, 1, 1])
         home = c1.text_input("Home address (for distances and drop-in routes)", dflt.get("home_address", ""))
-        lat = c2.text_input("Home latitude", dflt.get("home_lat", ""))
-        lon = c3.text_input("Home longitude", dflt.get("home_lon", ""))
+        lat = c2.text_input("Home latitude", dflt.get("home_lat", ""), help="Right-click your house in Google Maps; the first number shown.")
+        lon = c3.text_input("Home longitude", dflt.get("home_lon", ""), help="The second number Google Maps shows (negative in Florida).")
         sender = st.text_input("Your name (signs drafted emails)", dflt.get("sender_name", ""))
         c4, c5, c6 = st.columns(3)
-        radius = c4.number_input("Radius (miles)", 1, 25, 10)
-        per_week = c5.number_input("New firms to start each week", 5, 100, 25)
-        start = c6.date_input("First sequence starts", default_start(today), format="MM/DD/YYYY")
+        radius = c4.number_input("Radius (miles)", 1, 25, 10, help="Firms farther than this from home are skipped.")
+        per_week = c5.number_input("New firms to start each week", 5, 100, 25, help="The list is spread out so this many start the sequence each week.")
+        start = c6.date_input("First sequence starts", default_start(today), format="MM/DD/YYYY", help="The first batch's Day 1 emails are due this day (defaults to the next Tuesday, skipping the holiday weeks).")
         clients = st.text_area("Existing clients (one name per line; marked Won instead of scheduled)", height=70)
         build = st.checkbox("Build the prospect list from Google Maps now", value=bool(list_builder.places_key()))
         if st.form_submit_button("Set up now", type="primary"):
@@ -105,6 +105,7 @@ pages = {
     ],
     "Setup": [
         st.Page("views/settings.py", title="Settings", icon=":material/settings:"),
+        st.Page("views/how_to.py", title="How To", icon=":material/help:"),
     ],
 }
 st.navigation(pages).run()

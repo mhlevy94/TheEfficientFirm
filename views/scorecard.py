@@ -12,7 +12,7 @@ today = ui.today()
 st.title("Weekly scorecard")
 st.caption("Counts come from the pipeline and the touch log. Weeks start on Monday.")
 
-n = st.slider("Weeks to show", 4, 26, 8)
+n = st.slider("Weeks to show", 4, 26, 8, help="Weeks in the table below, newest last.")
 this_week = week_start(today)
 weeks = [this_week - dt.timedelta(weeks=i) for i in range(n)][::-1]
 sc = scorecard(f, touches, settings, weeks, manual=db.weekly_inputs())
@@ -29,10 +29,12 @@ for col, (measure, row) in zip(cols, targets.iterrows()):
     tgt = row["weekly_target"]
     delta = None if pd.isna(tgt) else val - int(tgt)
     col.metric(row["label"], val, delta=None if delta is None else f"{delta:+d} vs {int(tgt)}",
-               delta_color="normal")
+               delta_color="normal",
+               help=("Counted automatically from logged touches and new firms." if measure != "reels"
+                     else "Entered by you below.") + (f" Weekly target: {int(tgt)}." if not pd.isna(tgt) else ""))
 
 with st.form("reels"):
-    reels = st.number_input("Reels posted this week", min_value=0, step=1, value=int(cur.get("reels", 0)))
+    reels = st.number_input("Reels posted this week", min_value=0, step=1, value=int(cur.get("reels", 0)), help="The one number the app can't count for you. Enter it each Friday.")
     if st.form_submit_button("Save"):
         db.set_reels(this_week, reels)
         st.rerun()

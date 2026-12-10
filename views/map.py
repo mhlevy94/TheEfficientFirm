@@ -20,8 +20,8 @@ STAGE_COLORS = {
 }
 
 c1, c2, c3 = st.columns([2, 2, 2])
-mode = c1.radio("Show", ["Due a drop-in", "Due in the next 7 days", "Everything open"], horizontal=False)
-towns = c2.multiselect("Towns", sorted(f["town"].dropna().unique()))
+mode = c1.radio("Show", ["Due a drop-in", "Due in the next 7 days", "Everything open"], horizontal=False, help="Due a drop-in = firms whose next sequence step is the Day 8 drop-in, due within a week.")
+towns = c2.multiselect("Towns", sorted(f["town"].dropna().unique()), help="Plan one town per afternoon, as in the weekly rhythm.")
 stages = c3.multiselect("Stages", db.options("stage"), default=[s for s in db.options("stage") if s not in ("Lost",)])
 
 m = f[f["lat"].notna() & f["stage"].isin(stages)].copy()

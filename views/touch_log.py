@@ -5,6 +5,7 @@ import streamlit as st
 from lib import db, ui
 
 f, touches, settings = ui.load()
+ui.require_firms(f, "the touch log")
 
 st.title("Touch log")
 
@@ -19,7 +20,7 @@ with st.expander("Log a touch for any firm", expanded=True):
 c1, c2, c3 = st.columns(3)
 start = c1.date_input("From", value=ui.today() - dt.timedelta(days=30), format="MM/DD/YYYY")
 end = c2.date_input("To", value=ui.today(), format="MM/DD/YYYY")
-chan = c3.multiselect("Channel", db.options("channel"))
+chan = c3.multiselect("Channel", db.options("channel"), help="Leave empty for all channels.")
 
 t = touches.copy()
 if len(t):
@@ -40,6 +41,6 @@ if len(t):
             "Touch", t["id"].tolist(),
             format_func=lambda i: " · ".join(str(x) for x in t.set_index("id").loc[i, ["touch_date", "firm", "channel"]]),
         )
-        if st.button("Delete this touch"):
+        if st.button("Delete this touch", help="Removes it for good; the firm's sequence step and due date recalculate."):
             db.delete_touch(int(tid))
             st.rerun()

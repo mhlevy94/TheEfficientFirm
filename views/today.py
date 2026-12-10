@@ -15,17 +15,19 @@ upcoming = week[~week["id"].isin(due_now["id"])]
 logged_today = touches[touches["touch_date"].astype(str) == str(today)] if len(touches) else touches
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Due now", len(due_now))
-c2.metric("Overdue", int((due_now["overdue_days"] > 0).sum()) if len(due_now) else 0)
-c3.metric("Next 7 days", len(upcoming))
-c4.metric("Touches logged today", len(logged_today))
+c1.metric("Due now", len(due_now), help="Firms whose next step is due today or earlier.")
+c2.metric("Overdue", int((due_now["overdue_days"] > 0).sum()) if len(due_now) else 0,
+          help="Due before today and not done yet. Clear these first.")
+c3.metric("Next 7 days", len(upcoming), help="Coming due in the next week (listed at the bottom).")
+c4.metric("Touches logged today", len(logged_today), help="Everything you logged today, any channel.")
 
 if due_now.empty:
     st.success("Nothing due. Add prospects on the Pipeline or Lead finder pages.")
 else:
     st.subheader("Do these now")
     for _, r in due_now.iterrows():
-        late = f" · {r['overdue_days']} days late" if r["overdue_days"] > 0 else ""
+        d = r["overdue_days"]
+        late = f" · {d} day{'s' if d != 1 else ''} late" if d > 0 else ""
         title = f"**{r['name']}** · {r['town'] or ''} · {r['stage']}{late}"
         with st.expander(title):
             a, b = st.columns([3, 2])
@@ -42,7 +44,7 @@ else:
             )
             if r["weighted_value"] == r["weighted_value"] and r["weighted_value"]:
                 b.markdown(f"Opportunity: {ui.money(r['weighted_value'])} (rank {int(r['rank']) if r['rank'] == r['rank'] else '—'})")
-            if b.button("Open firm", key=f"open_{r['id']}"):
+            if b.button("Open firm", key=f"open_{r['id']}", help="Full details, history and the email drafter."):
                 ui.open_firm(r["id"])
             ui.touch_form(r, settings, key=f"today_{r['id']}", compact=True)
 

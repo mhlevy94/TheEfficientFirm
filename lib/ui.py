@@ -56,6 +56,20 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     return f, touches, settings
 
 
+def require_firms(f: pd.DataFrame, what: str = "this page") -> None:
+    """Friendly stop for pages that need at least one firm."""
+    if len(f):
+        return
+    st.info(f"No firms in your pipeline yet, so there's nothing for {what} to show. "
+            "Build your list on the Lead finder page (Find new firms), or add one on Pipeline > Add a firm.")
+    c1, c2, _ = st.columns([1, 1, 3])
+    if c1.button("Go to Lead finder", type="primary"):
+        st.switch_page("views/lead_finder.py")
+    if c2.button("Go to Pipeline"):
+        st.switch_page("views/pipeline.py")
+    st.stop()
+
+
 def home(settings: dict) -> tuple[float, float] | None:
     app = settings["app"]
     try:
@@ -99,26 +113,36 @@ def touch_form(firm: pd.Series, settings: dict, key: str, compact: bool = False)
             "Channel", channels,
             index=channels.index(default_channel) if default_channel in channels else 0,
             key=f"ch_{key}",
+            help="How you reached them. Email, LinkedIn, Call and Drop-in count as touches on the scorecard; "
+                 "'Warm intro ask' counts toward introductions.",
         )
         step_opts = ["None"] + [str(s) for s in seq["step"]]
         step = c2.selectbox(
             "Sequence step", step_opts,
             index=step_opts.index(str(next_step)) if next_step else 0, key=f"st_{key}",
+            help="Which of the 6 sequence steps this touch completes; pre-filled with the next one. Choose None "
+                 "for touches outside the sequence (meetings, follow-ups). This is what moves the firm along.",
         )
-        outcome = c3.selectbox("Outcome", outcomes, key=f"oc_{key}")
+        outcome = c3.selectbox("Outcome", outcomes, key=f"oc_{key}",
+                               help="What happened. Replied or Booked free hour moves a firm to Conversation, "
+                                    "Free hour held to Discovery, Paid next step agreed to Proposal, Not interested "
+                                    "to Nurture, unless you pick a stage yourself.")
         c4, c5 = st.columns([1, 2])
-        when = c4.date_input("Date", value=today(), key=f"dt_{key}", format="MM/DD/YYYY")
-        notes = c5.text_input("Notes", key=f"nt_{key}")
+        when = c4.date_input("Date", value=today(), key=f"dt_{key}", format="MM/DD/YYYY",
+                             help="When the touch happened. Back-date it if you forgot to log yesterday's.")
+        notes = c5.text_input("Notes", key=f"nt_{key}", help="Anything worth remembering: who answered, what they said.")
         c6, c7 = st.columns([1, 1])
         stage_choice = c6.selectbox(
             "Move stage to", ["(keep " + firm["stage"] + ")"] + stages, key=f"sg_{key}",
-            help="Defaults to keeping the stage. Booked or held free hours usually move the firm forward.",
+            help="Leave as keep and the app moves the stage for you based on the outcome (and logging step 1 "
+                 "moves a Prospect to Contacted). Pick a stage to override.",
         )
         clear_action = c7.checkbox(
             "Clear the typed next action", value=bool(firm.get("next_action")),
             key=f"ca_{key}", help="Tick when this touch completed the action you typed on the firm.",
         )
-        if st.form_submit_button("Log touch", type="primary"):
+        if st.form_submit_button("Log touch", type="primary",
+                                 help="Saves the touch; the firm's next step and due date update right away."):
             new_stage = None if stage_choice.startswith("(keep") else stage_choice
             if new_stage is None and outcome in OUTCOME_STAGE and firm["stage"] in ("Prospect", "Contacted"):
                 new_stage = OUTCOME_STAGE[outcome]

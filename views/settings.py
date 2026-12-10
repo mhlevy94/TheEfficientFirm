@@ -18,7 +18,7 @@ with src_tab:
                           key="src_ed", column_config={
                               "segment": st.column_config.SelectboxColumn(
                                   "Segment", options=settings["segments"]["name"].tolist())})
-    if st.button("Save lead sources"):
+    if st.button("Save lead sources", help="Used by setup and by Lead finder > Find new firms."):
         db.replace_table("lead_searches", srch, ["query"])
         st.toast("Saved")
 
@@ -26,7 +26,7 @@ with seq_tab:
     st.caption("The six-step sequence. Day is counted from the first email (day 1).")
     seq = st.data_editor(settings["sequence"], num_rows="dynamic", hide_index=True,
                          width="stretch", key="seq_ed")
-    if st.button("Save sequence"):
+    if st.button("Save sequence", help="Due dates for every firm recalculate immediately."):
         db.replace_table("sequence_steps", seq, ["step"])
         st.toast("Saved")
 
@@ -46,14 +46,14 @@ with size_tab:
     bands = b.data_editor(settings["size_bands"], num_rows="dynamic", hide_index=True,
                           width="stretch", key="band_ed",
                           column_config={"est_value": st.column_config.NumberColumn("Est. first-year value", format="$%d")})
-    if st.button("Save sizing"):
+    if st.button("Save sizing", help="Weighted values and ranks recalculate immediately."):
         db.replace_table("segments", segs, ["name"])
         db.replace_table("size_bands", bands, ["band"])
         st.toast("Saved")
 
 with list_tab:
     lists = db.read_sql("select * from list_values order by kind, sort, value")
-    kind = st.selectbox("List", sorted(lists["kind"].unique()))
+    kind = st.selectbox("List", sorted(lists["kind"].unique()), help="search_town and exclude_keyword control Lead finder; the rest feed the dropdowns across the app.")
     sub = lists[lists["kind"] == kind][["value", "sort"]]
     ed = st.data_editor(sub, num_rows="dynamic", hide_index=True, width="stretch", key=f"list_{kind}")
     if st.button("Save list"):

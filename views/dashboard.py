@@ -9,6 +9,7 @@ from lib import db, ui
 from lib.pipeline import CLOSED_STAGES, funnel, week_start
 
 f, touches, settings = ui.load()
+ui.require_firms(f, "the dashboard")
 history = db.stage_history()
 stages = db.options("stage")
 today = ui.today()
@@ -59,7 +60,7 @@ with right:
 
 # ---------- activity over time ----------
 st.subheader("Activity and results by week")
-weeks_back = st.slider("Weeks", 4, 26, 12)
+weeks_back = st.slider("Weeks", 4, 26, 12, help="How many weeks the charts below cover.")
 start = week_start(today) - dt.timedelta(weeks=weeks_back - 1)
 weeks = [start + dt.timedelta(weeks=i) for i in range(weeks_back)]
 t = touches.copy()
@@ -123,4 +124,4 @@ if len(history):
     if len(won_on) and len(first_touch):
         days = [(won_on[i].date() - first_touch[i]).days for i in won_on.index if i in first_touch.index]
         if days:
-            st.metric("Average days from first touch to Won", f"{sum(days) / len(days):.0f}")
+            st.metric("Average days from first touch to Won", f"{sum(days) / len(days):.0f}", help="Across firms won through logged outreach.")

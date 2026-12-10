@@ -29,10 +29,10 @@ with st.container(border=True):
     st.markdown(f"**Refresh from saved searches** · {n_searches} searches x {n_towns} towns "
                 "(edit them on Settings > Lead sources)")
     r1, r2, r3 = st.columns(3)
-    rr = r1.number_input("Radius (miles)", 1, 25, int(float(app.get("search_radius_mi") or 10)), key="rr")
-    per_week = r2.number_input("New firms per week", 5, 100, int(float(app.get("weekly_new_starts") or 25)), key="pw")
-    start = r3.date_input("Start new firms on", list_builder.next_open_week(ui.today()), format="MM/DD/YYYY")
-    if st.button("Find new firms", type="primary"):
+    rr = r1.number_input("Radius (miles)", 1, 25, int(float(app.get("search_radius_mi") or 10)), key="rr", help="Only firms within this many straight-line miles of home are kept.")
+    per_week = r2.number_input("New firms per week", 5, 100, int(float(app.get("weekly_new_starts") or 25)), key="pw", help="How many new firms start the sequence each week. Matches the weekly target of 25 by default.")
+    start = r3.date_input("Start new firms on", list_builder.next_open_week(ui.today()), format="MM/DD/YYYY", help="First week for the new batch. Defaults to the week after your last scheduled start, so you never get two batches at once.")
+    if st.button("Find new firms", type="primary", help="Runs every saved search in every search town on Google Maps and shows firms you don't have yet. Nothing is added until you confirm."):
         try:
             st.session_state["refresh"] = list_builder.find(settings, float(rr), int(app.get("places_pages_per_search") or 1))
         except places.PlacesError as e:
@@ -45,7 +45,7 @@ with st.container(border=True):
             st.caption(f"{len(new)} firms not yet in your pipeline")
             st.dataframe(new[["name", "segment", "town", "miles_from_home", "staff_size", "phone", "website"]],
                          hide_index=True, width="stretch")
-            if st.button(f"Add all {len(new)} and schedule them"):
+            if st.button(f"Add all {len(new)} and schedule them", help="Adds them as Prospects, best opportunities first, N per week from the start date. CPAs are held until after April 15."):
                 n = list_builder.save(settings, new, start, int(per_week), [], ui.today())
                 st.session_state.pop("refresh", None)
                 st.toast(f"Added {n} firms")
@@ -54,9 +54,9 @@ with st.container(border=True):
 st.subheader("One-off search")
 with st.form("search"):
     c1, c2, c3 = st.columns([3, 2, 1])
-    category = c1.text_input("What", placeholder="title company, estate planning attorney, insurance agency")
-    town = c2.selectbox("Near", ["Home"] + [t for t in db.options("town") if t != "Other"])
-    radius = c3.number_input("Radius (mi)", 1, 25, 10)
+    category = c1.text_input("What", placeholder="title company, estate planning attorney, insurance agency", help="Any kind of business, as you'd type it into Google Maps.")
+    town = c2.selectbox("Near", ["Home"] + [t for t in db.options("town") if t != "Other"], help="Center of the search. Home uses your address from Settings.")
+    radius = c3.number_input("Radius (mi)", 1, 25, 10, help="Results farther than this from home are dropped.")
     go = st.form_submit_button("Search", type="primary")
 
 if go and category:
@@ -92,7 +92,7 @@ if res:
     df.insert(0, "add", False)
     st.caption(f"{len(df)} results within {radius} miles · {int((df['duplicate'] != '').sum())} already known")
     seg_opts = settings["segments"]["name"].tolist()
-    segment = st.selectbox("Segment for the firms you add", seg_opts)
+    segment = st.selectbox("Segment for the firms you add", seg_opts, help="Sets their fit score and how the sequence talks to them.")
     edited = st.data_editor(
         df.sort_values("miles")[["add", "name", "town", "miles", "phone", "website", "type", "duplicate",
                                  "address", "lat", "lon", "place_id"]],
