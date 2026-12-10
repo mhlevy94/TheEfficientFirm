@@ -77,8 +77,9 @@ pages = {
     "Firm": "Everything about one firm: details, next action, deal values (quoted, won), touch history, stage "
             "changes, and the **email drafter**. It reads their website, this record and the touch history, "
             "then writes a short email in your voice for whatever you type in *What this email is for* (a first "
-            "email, a follow-up, a proposal nudge). **Save to Outlook drafts** puts it in your Outlook Drafts "
-            "folder, addressed to the firm's email if you have one. Nothing is ever sent from the app: you "
+            "email, a follow-up, a proposal nudge). **Open in Outlook** opens it pre-filled in Outlook on the "
+            "web (close without sending to keep it in Drafts); once Outlook is connected, **Save to Outlook drafts** "
+            "puts it straight into your Drafts folder, addressed to the firm's email if you have one. Nothing is ever sent from the app: you "
             "review and send it from Outlook, then log the touch. The better your Research notes and Personal "
             "detail, the more personal the opener.",
     "Touch log": "Every touch you've logged, with filters. Log a touch for any firm here, or undo one you logged "

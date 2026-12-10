@@ -39,7 +39,7 @@ The schema turns on row level security for every table, so Supabase's public RES
 
 ### 3. Optional keys
 - **Email drafter:** an Anthropic API key from console.anthropic.com → `[anthropic] api_key`.
-- **Outlook drafts (optional):** an Entra ID app registration with Microsoft Graph application permission `Mail.ReadWrite` (admin consent) → `[microsoft]` tenant_id, client_id, client_secret, mailbox. Steps are on the Firm page under *Set up Outlook drafts*. The app only creates drafts; it has no send call.
+- **Outlook drafts (optional):** *Open in Outlook* needs nothing. For one-click *Save to Outlook drafts*: an Entra app registration (Web redirect URI = the app URL; delegated Graph `Mail.ReadWrite`, `offline_access`, `User.Read`) → `[microsoft]` tenant_id, client_id, client_secret, redirect_uri, then **Connect Outlook** on a Firm page. It only reaches your own mailbox and has no send call.
 - **Lead finder:** in Google Cloud console, create a project, enable **Places API (New)**, create an API key restricted to that API → `[google] places_api_key`. Google gives a monthly free usage credit; a search costs a few cents beyond it.
 
 ### 4. Google Ads sync

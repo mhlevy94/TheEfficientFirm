@@ -314,3 +314,26 @@ def set_app_settings(values: dict[str, str]) -> None:
                 {"k": k, "v": v},
             )
     _clear()
+
+
+# ---------- connected-service tokens (not cached) ----------
+
+def get_token(provider: str) -> dict | None:
+    with engine().connect() as conn:
+        row = conn.execute(sa.text("select account, secret, updated_at from oauth_tokens where provider = :p"),
+                           {"p": provider}).mappings().first()
+    return dict(row) if row else None
+
+
+def set_token(provider: str, secret: str, account: str | None = None) -> None:
+    with engine().begin() as conn:
+        conn.execute(sa.text(
+            "insert into oauth_tokens (provider, account, secret, updated_at) values (:p, :a, :s, now()) "
+            "on conflict (provider) do update set secret = excluded.secret, "
+            "account = coalesce(excluded.account, oauth_tokens.account), updated_at = now()"),
+            {"p": provider, "a": account, "s": secret})
+
+
+def delete_token(provider: str) -> None:
+    with engine().begin() as conn:
+        conn.execute(sa.text("delete from oauth_tokens where provider = :p"), {"p": provider})

@@ -108,4 +108,28 @@ pages = {
         st.Page("views/how_to.py", title="How To", icon=":material/help:"),
     ],
 }
+
+# ---- return from "Connect Outlook" (Microsoft sends the browser back here with ?code=&state=) ----
+_qp = st.query_params
+if "state" in _qp and ("code" in _qp or "error" in _qp):
+    from lib import outlook
+    try:
+        _ms = dict(st.secrets["microsoft"])
+    except Exception:
+        _ms = {}
+    _expected = db.get_token("outlook_state")
+    if "error" in _qp:
+        st.error("Outlook wasn't connected: " + _qp.get("error_description", _qp["error"]))
+    elif not _expected or _expected["secret"] != _qp["state"]:
+        st.error("That Outlook sign-in link was old or not started from this app. Click Connect Outlook again.")
+    else:
+        try:
+            _refresh, _who = outlook.finish_sign_in(_ms, _qp["code"])
+            db.set_token("outlook", _refresh, _who)
+            st.toast(f"Outlook connected: {_who}")
+        except Exception as e:
+            st.error(str(e))
+    db.delete_token("outlook_state")
+    st.query_params.clear()
+
 st.navigation(pages).run()

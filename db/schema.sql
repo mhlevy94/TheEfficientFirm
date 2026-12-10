@@ -156,6 +156,14 @@ begin
 end $$;
 revoke all on function sync_ads(jsonb) from public;
 
+-- Sign-in tokens for connected services (e.g. Outlook). Never exposed through the REST API.
+create table if not exists oauth_tokens (
+    provider   text primary key,
+    account    text,
+    secret     text not null,
+    updated_at timestamptz not null default now()
+);
+
 -- Supabase exposes every table through its REST API. Turn on row level security with no
 -- policies, so only the app's own database login (which bypasses RLS) can read or write.
 do $$
@@ -163,7 +171,7 @@ declare t text;
 begin
     foreach t in array array['firms','touches','stage_history','email_drafts','sequence_steps',
         'targets','segments','size_bands','list_values','weekly_inputs','app_settings','ads_daily',
-        'lead_searches']
+        'lead_searches','oauth_tokens']
     loop
         execute format('alter table %I enable row level security', t);
     end loop;

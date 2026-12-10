@@ -7,26 +7,25 @@ from lib import db, outlook, ui
 from lib.drafter import DEFAULT_MODEL, draft_email
 
 OUTLOOK_SETUP = """
-This lets the app put drafts straight into your Outlook Drafts folder. It can only create drafts; it never sends.
+**Open in Outlook** already works with no setup: it opens a pre-filled email in Outlook on the web, and closing it
+without sending keeps it in your Drafts folder.
 
-1. Go to **entra.microsoft.com** and sign in as your Microsoft 365 admin.
-2. **App registrations > New registration**. Name it *Efficient Firm drafts*, keep "Single tenant", no redirect URI. Register.
-3. On the app's **Overview**, copy the **Application (client) ID** and **Directory (tenant) ID**.
-4. **API permissions > Add a permission > Microsoft Graph > Application permissions**, tick **Mail.ReadWrite**, add it,
-   then click **Grant admin consent**.
-5. **Certificates & secrets > New client secret** (24 months). Copy the secret's **Value** right away.
-6. In Streamlit, open the app's **Settings > Secrets**, add this block and save:
+For one click straight into Drafts, register an app in **entra.microsoft.com** (App registrations > New registration):
+
+1. Platform **Web**, redirect URI = this app's address, e.g. `https://your-app.streamlit.app/`
+2. API permissions: Microsoft Graph > **Delegated** > `Mail.ReadWrite`, `offline_access`, `User.Read`
+3. Certificates & secrets > New client secret; copy its **Value**
+4. In Streamlit Secrets add:
 
 ```toml
 [microsoft]
-tenant_id = "the Directory (tenant) ID"
-client_id = "the Application (client) ID"
+tenant_id = "Directory (tenant) ID"
+client_id = "Application (client) ID"
 client_secret = "the secret Value"
-mailbox = "you@yourdomain.com"
+redirect_uri = "https://your-app.streamlit.app/"
 ```
 
-Mail.ReadWrite as an application permission can reach every mailbox in your Microsoft 365 organization. If you're
-the only user, that's just yours. If you add staff later, ask and we can restrict it to one mailbox.
+Then use **Connect Outlook** here. The app only ever reaches your own mailbox and can't send.
 """
 
 f, touches, settings = ui.load()
@@ -182,37 +181,62 @@ else:
         body = st.text_area("Body", key=f"body_{sel}", height=340,
                             help="Edit freely. The signature, address and opt-out line are added for you.")
         to = r["email"] or ""
+        conn = db.get_token("outlook") if outlook.configured(ms) else None
         b1, b2, b3 = st.columns(3)
-        if outlook.configured(ms):
+        if conn:
             if b1.button("Save to Outlook drafts", type="primary", width="stretch",
-                         help=f"Creates a draft in {ms.get('mailbox')}'s Drafts folder"
+                         help=f"Creates a draft in {conn['account'] or 'your'} Drafts folder"
                               + (f", addressed to {to}" if to else " with no recipient (this firm has no email yet)")
                               + ". Nothing is sent."):
                 try:
-                    res = outlook.save_draft(ms, subject, body, to)
+                    token, new_refresh = outlook.access_token(ms, conn["secret"])
+                    if new_refresh:
+                        db.set_token("outlook", new_refresh)
+                    res = outlook.save_draft(token, subject, body, to)
                     db.save_draft(sel, subject, body, status="Outlook draft")
                     st.session_state[f"outlook_{sel}"] = res.get("web_link") or "saved"
                 except Exception as e:
                     st.error(str(e))
         else:
-            b1.button("Save to Outlook drafts", disabled=True, width="stretch",
-                      help="Connect Outlook first: see 'Set up Outlook drafts' below.")
+            b1.link_button("Open in Outlook", outlook.compose_link(subject, body, to), type="primary",
+                           width="stretch",
+                           help="Opens a pre-filled email in Outlook on the web. Close it without sending and "
+                                "Outlook keeps it in your Drafts folder.")
         if b2.button("Save in this app", width="stretch", help="Keeps this version under Saved drafts below."):
             db.save_draft(sel, subject, body)
             st.toast("Draft saved")
-        if to:
-            link = f"mailto:{to}?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
-            b3.link_button("Open in my email app", link, width="stretch")
+        if conn:
+            b3.link_button("Open in Outlook", outlook.compose_link(subject, body, to), width="stretch",
+                           help="Opens a pre-filled email in Outlook on the web instead.")
         saved_link = st.session_state.get(f"outlook_{sel}")
         if saved_link:
             msg = "Saved to your Outlook Drafts folder" + ("" if to else " (add the recipient there)") + "."
             if saved_link.startswith("http"):
-                st.success(msg + f" [Open the draft in Outlook]({saved_link})")
+                st.success(msg + f" [Open the draft]({saved_link})")
             else:
                 st.success(msg)
         st.caption("Nothing is sent from here. Send it yourself from Outlook, then log the touch above.")
-    if not outlook.configured(ms):
-        with st.expander("Set up Outlook drafts (one time, about 10 minutes)"):
+    if outlook.configured(ms):
+        conn = db.get_token("outlook")
+        with st.expander("Outlook connection: " + (f"connected as {conn['account']}" if conn else "not connected"),
+                         expanded=not conn):
+            if conn:
+                st.caption("Drafts go straight into your Outlook Drafts folder. The app can't send email.")
+                if st.button("Disconnect Outlook"):
+                    db.delete_token("outlook")
+                    outlook.forget()
+                    st.rerun()
+            else:
+                st.caption("Sign in with Microsoft once and approve \"Read and write access to your mail\". "
+                           "After that, Save to Outlook drafts puts drafts straight into your Drafts folder.")
+                if st.button("Connect Outlook", type="primary"):
+                    state = outlook.new_state()
+                    db.set_token("outlook_state", state)
+                    st.session_state["ms_url"] = outlook.sign_in_url(ms, state)
+                if st.session_state.get("ms_url"):
+                    st.link_button("Sign in with Microsoft", st.session_state["ms_url"])
+    else:
+        with st.expander("Set up one-click Outlook drafts (optional)"):
             st.markdown(OUTLOOK_SETUP)
     saved = db.drafts(sel)
     if len(saved):

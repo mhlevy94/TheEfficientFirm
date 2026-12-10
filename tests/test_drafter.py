@@ -84,23 +84,51 @@ def test_prompt_includes_stage_and_history():
     assert "nan" not in drafter.build_prompt({**FIRM, "owner_name": float("nan")}, APP, "", None)
 
 
-def test_outlook_html_and_draft_payload(monkeypatch):
+def test_outlook_html_compose_link_and_sign_in_url():
     assert outlook.to_html("Hi <Jane>,\n\nLine one\nLine two").count("<p>") == 2
     assert "&lt;Jane&gt;" in outlook.to_html("Hi <Jane>,")
-    cfg = {"tenant_id": "t", "client_id": "c", "client_secret": "s", "mailbox": "me@x.com"}
-    assert outlook.configured(cfg) and not outlook.configured({**cfg, "client_secret": ""})
-    sent = {}
+    link = outlook.compose_link("closings", "Hi Jane,\n\nThanks", "jane@smith.com")
+    assert link.startswith("https://outlook.office.com/mail/deeplink/compose?to=jane%40smith.com")
+    assert "Hi%20Jane%2C%0A%0AThanks" in link
+    cfg = {"tenant_id": "t", "client_id": "c", "client_secret": "s", "redirect_uri": "https://app/"}
+    assert outlook.configured(cfg) and not outlook.configured({**cfg, "redirect_uri": ""})
+    url = outlook.sign_in_url(cfg, "st8")
+    assert "Mail.ReadWrite" in url and "offline_access" in url and "state=st8" in url
+    assert "/t/oauth2/v2.0/authorize" in url
+
+
+def test_outlook_sign_in_refresh_and_draft(monkeypatch):
+    cfg = {"tenant_id": "t", "client_id": "c", "client_secret": "s", "redirect_uri": "https://app/"}
+    calls = []
 
     def fake_post(url, data=None, json=None, headers=None, timeout=None):
-        if "oauth2" in url:
-            return SimpleNamespace(status_code=200, json=lambda: {"access_token": "tok", "expires_in": 3600})
-        sent.update(url=url, json=json, headers=headers)
+        calls.append((url, data, json, headers))
+        if url.endswith("/token"):
+            if data["grant_type"] == "authorization_code":
+                return SimpleNamespace(status_code=200, json=lambda: {"access_token": "a1", "refresh_token": "r1", "expires_in": 3600})
+            return SimpleNamespace(status_code=200, json=lambda: {"access_token": "a2", "refresh_token": "r2", "expires_in": 3600})
         return SimpleNamespace(status_code=201, json=lambda: {"id": "1", "webLink": "https://outlook/x"})
 
     monkeypatch.setattr(outlook.requests, "post", fake_post)
-    outlook._token.clear()
-    res = outlook.save_draft(cfg, "closings", "Hi Jane", "jane@smith.com")
+    monkeypatch.setattr(outlook.requests, "get", lambda *a, **k: SimpleNamespace(ok=True, json=lambda: {"mail": "me@x.com"}))
+    outlook.forget()
+    refresh, who = outlook.finish_sign_in(cfg, "code123")
+    assert (refresh, who) == ("r1", "me@x.com")
+    assert calls[0][1]["redirect_uri"] == "https://app/"
+    outlook.forget()
+    token, new_refresh = outlook.access_token(cfg, "r1")
+    assert (token, new_refresh) == ("a2", "r2")
+    res = outlook.save_draft(token, "closings", "Hi Jane", "jane@smith.com")
+    url, _, payload, headers = calls[-1]
+    assert url.endswith("/me/messages") and headers["Authorization"] == "Bearer a2"
+    assert payload["toRecipients"][0]["emailAddress"]["address"] == "jane@smith.com"
     assert res["web_link"] == "https://outlook/x"
-    assert sent["url"].endswith("/users/me@x.com/messages")
-    assert sent["json"]["toRecipients"][0]["emailAddress"]["address"] == "jane@smith.com"
-    assert "send" not in sent["url"]
+
+
+def test_outlook_expired_connection_message(monkeypatch):
+    cfg = {"tenant_id": "t", "client_id": "c", "client_secret": "s", "redirect_uri": "https://app/"}
+    monkeypatch.setattr(outlook.requests, "post", lambda *a, **k: SimpleNamespace(
+        status_code=400, json=lambda: {"error": "invalid_grant", "error_description": "AADSTS70008: expired"}, text=""))
+    outlook.forget()
+    with pytest.raises(outlook.OutlookError, match="Connect Outlook again"):
+        outlook.access_token(cfg, "old")
