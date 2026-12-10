@@ -77,6 +77,16 @@ if not ready:
             st.rerun()
     st.stop()
 
+@st.cache_resource(show_spinner=False)
+def _migrate() -> bool:
+    """Bring an existing database up to date: new tables and default settings, no data changes."""
+    seed(db.engine(), firms_csv="")
+    st.cache_data.clear()
+    return True
+
+
+_migrate()
+
 pages = {
     "Sell": [
         st.Page("views/today.py", title="Today", icon=":material/today:", default=True),
