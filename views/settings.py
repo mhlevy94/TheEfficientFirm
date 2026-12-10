@@ -5,9 +5,22 @@ from lib import db, ui
 settings = db.settings()
 st.title("Settings")
 
-seq_tab, tgt_tab, size_tab, list_tab, me_tab, imp_tab = st.tabs(
-    ["Sequence", "Weekly targets", "Opportunity sizing", "Dropdown lists", "You and your business", "Import firms"]
+seq_tab, tgt_tab, size_tab, src_tab, list_tab, me_tab, imp_tab = st.tabs(
+    ["Sequence", "Weekly targets", "Opportunity sizing", "Lead sources", "Dropdown lists",
+     "You and your business", "Import firms"]
 )
+
+with src_tab:
+    st.caption("Google Maps searches that build and refresh the prospect list. Each runs once per search town "
+               "(Dropdown lists > search_town). Firms whose name contains an exclude_keyword (national chains) "
+               "are skipped. A firm found by several searches gets the segment of the first one.")
+    srch = st.data_editor(settings["lead_searches"], num_rows="dynamic", hide_index=True, width="stretch",
+                          key="src_ed", column_config={
+                              "segment": st.column_config.SelectboxColumn(
+                                  "Segment", options=settings["segments"]["name"].tolist())})
+    if st.button("Save lead sources"):
+        db.replace_table("lead_searches", srch, ["query"])
+        st.toast("Saved")
 
 with seq_tab:
     st.caption("The six-step sequence. Day is counted from the first email (day 1).")
@@ -62,6 +75,9 @@ with me_tab:
             "proof_line": "Proof line the email drafter adapts (use your measured client result)",
             "touch_channels": "Channels that count as touches (comma separated)",
             "ads_monthly_budget": "Google Ads monthly budget ($, for pacing)",
+            "search_radius_mi": "Prospect search radius (miles)",
+            "weekly_new_starts": "New firms to start each week",
+            "places_pages_per_search": "Google Maps pages per search (1 = up to 20 results; more costs more)",
             "skip_weekends": "Move sequence steps that land on Saturday or Sunday to Monday (yes/no)",
         }
         for k, label in labels.items():

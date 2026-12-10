@@ -37,7 +37,8 @@ def seed(eng: sa.Engine, reset: bool = False, firms_csv: str | None = None,
         if reset:
             conn.execute(sa.text(
                 "drop table if exists email_drafts, stage_history, touches, firms, sequence_steps, "
-                "targets, segments, size_bands, list_values, weekly_inputs, app_settings, ads_daily cascade"))
+                "targets, segments, size_bands, list_values, weekly_inputs, app_settings, ads_daily, "
+                "lead_searches cascade"))
         conn.execute(sa.text((ROOT / "db" / "schema.sql").read_text()))
 
         s = json.loads((ROOT / "db" / "seed" / "settings.json").read_text())
@@ -57,6 +58,10 @@ def seed(eng: sa.Engine, reset: bool = False, firms_csv: str | None = None,
             conn.execute(sa.text(
                 "insert into size_bands values (:b, :v, :basis, :s) on conflict (band) do nothing"),
                 {"b": band, "v": val, "basis": basis, "s": i})
+        for i, (q, seg) in enumerate(s.get("lead_searches", [])):
+            conn.execute(sa.text(
+                "insert into lead_searches (query, segment, sort) values (:q, :g, :s) on conflict (query) do nothing"),
+                {"q": q, "g": seg, "s": i})
         for kind, values in s["lists"].items():
             for i, v in enumerate(values):
                 conn.execute(sa.text(

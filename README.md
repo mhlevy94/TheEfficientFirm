@@ -11,7 +11,7 @@ A Streamlit app for running The Efficient Firm's outreach from first touch to pa
 | **Conversion dashboard** | Funnel, stage-to-stage conversion, weekly touches, free hours, wins and revenue, and results by segment and source. |
 | **Weekly scorecard** | This week against the targets, and the last few weeks colored green or red. |
 | **Google Ads** | Spend, clicks, CTR, CPC and conversions, budget pacing, and cost per lead and per client for firms whose source is "Google Ads". |
-| **Lead finder** | Google Maps search by category and town. Flags firms already in the pipeline and adds the ones you tick. |
+| **Lead finder** | Re-runs the saved searches to add new firms, or a one-off Google Maps search by category and town. Duplicates and national chains are skipped. |
 | **Drop-in map** | Firms due a visit, colored by stage and sized by opportunity, with a one-click Google Maps route from home. |
 | **Settings** | Sequence, targets, sizing assumptions, dropdown lists, your business details and ad budget. |
 
@@ -22,7 +22,7 @@ The email drafter reads the firm's website and drafts a short personal email wit
 ### 1. Database (Supabase, free tier)
 1. Create a project at [supabase.com](https://supabase.com). Save the database password.
 2. Project Settings → Database → Connection string → **Session pooler**. Copy the URI and put your password in it.
-3. Nothing else to run: on first launch the app shows a **Set up now** screen that creates the tables and imports your firm list (a `firms.csv` you upload) and your home location. Neither is stored in this repository. To do it from your computer instead:
+3. Nothing else to run: on first launch the app shows a **Set up now** screen that creates the tables and builds your prospect list fresh from Google Maps (the saved searches on Settings → Lead sources, run in each nearby town, national chains filtered out), then schedules the firms a set number per week. The **Lead finder** page re-runs the same searches any time to add new firms. A CSV import is still available on Settings → Import firms. To do it from your computer instead:
    ```bash
    pip install -r requirements.txt
    DATABASE_URL="postgresql://postgres.xxxx:PASSWORD@aws-0-us-east-1.pooler.supabase.com:5432/postgres" \

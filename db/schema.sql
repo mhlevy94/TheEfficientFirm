@@ -99,6 +99,14 @@ create table if not exists list_values (
     primary key (kind, value)
 );
 
+-- Saved Google Maps searches that build and refresh the prospect list
+create table if not exists lead_searches (
+    query   text primary key,
+    segment text not null,
+    active  boolean not null default true,
+    sort    integer not null default 0
+);
+
 create table if not exists weekly_inputs (
     week  date primary key,   -- Monday of the week
     reels integer not null default 0
@@ -154,7 +162,8 @@ do $$
 declare t text;
 begin
     foreach t in array array['firms','touches','stage_history','email_drafts','sequence_steps',
-        'targets','segments','size_bands','list_values','weekly_inputs','app_settings','ads_daily']
+        'targets','segments','size_bands','list_values','weekly_inputs','app_settings','ads_daily',
+        'lead_searches']
     loop
         execute format('alter table %I enable row level security', t);
     end loop;

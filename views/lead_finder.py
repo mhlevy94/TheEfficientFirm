@@ -20,6 +20,38 @@ if not ui.home(settings):
     st.stop()
 home_lat, home_lon = ui.home(settings)
 
+# ---------- refresh the whole list from the saved searches ----------
+with st.container(border=True):
+    from lib import list_builder
+
+    n_searches = int(settings["lead_searches"]["active"].sum()) if len(settings["lead_searches"]) else 0
+    n_towns = len(settings["lists"].get("search_town", []))
+    st.markdown(f"**Refresh from saved searches** · {n_searches} searches x {n_towns} towns "
+                "(edit them on Settings > Lead sources)")
+    r1, r2, r3 = st.columns(3)
+    rr = r1.number_input("Radius (miles)", 1, 25, int(float(app.get("search_radius_mi") or 10)), key="rr")
+    per_week = r2.number_input("New firms per week", 5, 100, int(float(app.get("weekly_new_starts") or 25)), key="pw")
+    start = r3.date_input("Start new firms on", list_builder.next_open_week(ui.today()), format="MM/DD/YYYY")
+    if st.button("Find new firms", type="primary"):
+        try:
+            st.session_state["refresh"] = list_builder.find(settings, float(rr), int(app.get("places_pages_per_search") or 1))
+        except places.PlacesError as e:
+            st.error(str(e))
+    new = st.session_state.get("refresh")
+    if new is not None:
+        if new.empty:
+            st.success("No new firms: everything the saved searches find is already in your pipeline.")
+        else:
+            st.caption(f"{len(new)} firms not yet in your pipeline")
+            st.dataframe(new[["name", "segment", "town", "miles_from_home", "staff_size", "phone", "website"]],
+                         hide_index=True, width="stretch")
+            if st.button(f"Add all {len(new)} and schedule them"):
+                n = list_builder.save(settings, new, start, int(per_week), [], ui.today())
+                st.session_state.pop("refresh", None)
+                st.toast(f"Added {n} firms")
+                st.rerun()
+
+st.subheader("One-off search")
 with st.form("search"):
     c1, c2, c3 = st.columns([3, 2, 1])
     category = c1.text_input("What", placeholder="title company, estate planning attorney, insurance agency")

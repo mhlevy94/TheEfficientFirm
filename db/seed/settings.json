@@ -1,40 +1,281 @@
 {
   "sequence_steps": [
-    {"step": 1, "day_offset": 1, "channel": "Email", "action": "Day 1: personal email (client result, offer a free first hour)"},
-    {"step": 2, "day_offset": 3, "channel": "LinkedIn", "action": "Day 3: LinkedIn connection request to the owner, no pitch"},
-    {"step": 3, "day_offset": 5, "channel": "Call", "action": "Day 5: call to book the free first hour"},
-    {"step": 4, "day_offset": 8, "channel": "Drop-in", "action": "Day 8: drop in with the one-pager and an Office Hours invite"},
-    {"step": 5, "day_offset": 12, "channel": "Email", "action": "Day 12: email a 60-second Reel or build story from their profession"},
-    {"step": 6, "day_offset": 20, "channel": "Email", "action": "Day 20: closing email (\"Should I close your file?\"), then add to Office Hours list"}
+    {
+      "step": 1,
+      "day_offset": 1,
+      "channel": "Email",
+      "action": "Day 1: personal email (client result, offer a free first hour)"
+    },
+    {
+      "step": 2,
+      "day_offset": 3,
+      "channel": "LinkedIn",
+      "action": "Day 3: LinkedIn connection request to the owner, no pitch"
+    },
+    {
+      "step": 3,
+      "day_offset": 5,
+      "channel": "Call",
+      "action": "Day 5: call to book the free first hour"
+    },
+    {
+      "step": 4,
+      "day_offset": 8,
+      "channel": "Drop-in",
+      "action": "Day 8: drop in with the one-pager and an Office Hours invite"
+    },
+    {
+      "step": 5,
+      "day_offset": 12,
+      "channel": "Email",
+      "action": "Day 12: email a 60-second Reel or build story from their profession"
+    },
+    {
+      "step": 6,
+      "day_offset": 20,
+      "channel": "Email",
+      "action": "Day 20: closing email (\"Should I close your file?\"), then add to Office Hours list"
+    }
   ],
   "targets": [
-    {"measure": "new_prospects", "label": "New prospects added", "weekly_target": 25, "sort": 1},
-    {"measure": "touches", "label": "Touches (email, LinkedIn, call, drop-in)", "weekly_target": 60, "sort": 2},
-    {"measure": "intro_asks", "label": "Warm introductions asked for", "weekly_target": 3, "sort": 3},
-    {"measure": "free_hours", "label": "Free first hours held", "weekly_target": 2, "sort": 4},
-    {"measure": "paid_steps", "label": "Paid next steps agreed", "weekly_target": 2, "sort": 5},
-    {"measure": "reels", "label": "Reels posted", "weekly_target": 1, "sort": 6},
-    {"measure": "reviews", "label": "Google reviews requested", "weekly_target": null, "sort": 7}
+    {
+      "measure": "new_prospects",
+      "label": "New prospects added",
+      "weekly_target": 25,
+      "sort": 1
+    },
+    {
+      "measure": "touches",
+      "label": "Touches (email, LinkedIn, call, drop-in)",
+      "weekly_target": 60,
+      "sort": 2
+    },
+    {
+      "measure": "intro_asks",
+      "label": "Warm introductions asked for",
+      "weekly_target": 3,
+      "sort": 3
+    },
+    {
+      "measure": "free_hours",
+      "label": "Free first hours held",
+      "weekly_target": 2,
+      "sort": 4
+    },
+    {
+      "measure": "paid_steps",
+      "label": "Paid next steps agreed",
+      "weekly_target": 2,
+      "sort": 5
+    },
+    {
+      "measure": "reels",
+      "label": "Reels posted",
+      "weekly_target": 1,
+      "sort": 6
+    },
+    {
+      "measure": "reviews",
+      "label": "Google reviews requested",
+      "weekly_target": null,
+      "sort": 7
+    }
   ],
   "segments": [
-    ["Real estate law", 3], ["Landlord-tenant law", 3], ["Estate planning law", 3], ["Family law", 3],
-    ["Title and escrow", 3], ["Law firm (15 to 50)", 3], ["Insurance agency", 2], ["Financial advisor (RIA)", 2],
-    ["Mortgage broker", 2], ["Property management", 2], ["Real estate brokerage", 2], ["CPA and bookkeeping", 2],
-    ["Architecture and engineering", 1], ["Marketing agency", 1], ["HR and staffing", 1], ["Other", 1]
+    [
+      "Real estate law",
+      3
+    ],
+    [
+      "Landlord-tenant law",
+      3
+    ],
+    [
+      "Estate planning law",
+      3
+    ],
+    [
+      "Family law",
+      3
+    ],
+    [
+      "Title and escrow",
+      3
+    ],
+    [
+      "Law firm (15 to 50)",
+      3
+    ],
+    [
+      "Insurance agency",
+      2
+    ],
+    [
+      "Financial advisor (RIA)",
+      2
+    ],
+    [
+      "Mortgage broker",
+      2
+    ],
+    [
+      "Property management",
+      2
+    ],
+    [
+      "Real estate brokerage",
+      2
+    ],
+    [
+      "CPA and bookkeeping",
+      2
+    ],
+    [
+      "Architecture and engineering",
+      1
+    ],
+    [
+      "Marketing agency",
+      1
+    ],
+    [
+      "HR and staffing",
+      1
+    ],
+    [
+      "Other",
+      1
+    ]
   ],
   "size_bands": [
-    ["1-3", 1500, "About 10 hours of hands-on help"],
-    ["4-10", 6000, "AI Office Setup (~$3,500) plus 5 months of Desk Care at $495"],
-    ["11-25", 10000, "Larger Setup (~$5,000) plus 10 months of Desk Care"],
-    ["26-50", 15000, "Diagnostic and Pilot from the October price card"],
-    ["50+", 20000, "Multi-office firm; slower sale"]
+    [
+      "1-3",
+      1500,
+      "About 10 hours of hands-on help"
+    ],
+    [
+      "4-10",
+      6000,
+      "AI Office Setup (~$3,500) plus 5 months of Desk Care at $495"
+    ],
+    [
+      "11-25",
+      10000,
+      "Larger Setup (~$5,000) plus 10 months of Desk Care"
+    ],
+    [
+      "26-50",
+      15000,
+      "Diagnostic and Pilot from the October price card"
+    ],
+    [
+      "50+",
+      20000,
+      "Multi-office firm; slower sale"
+    ]
   ],
   "lists": {
-    "stage": ["Prospect", "Contacted", "Conversation", "Discovery", "Proposal", "Won", "Lost", "Nurture"],
-    "channel": ["Email", "LinkedIn", "Call", "Drop-in", "Warm intro ask", "Meeting", "Office Hours", "Other"],
-    "outcome": ["Sent", "No answer", "Left message", "Replied", "Booked free hour", "Free hour held", "Paid next step agreed", "Review requested", "Not interested", "Other"],
-    "source": ["Brian intro", "Google Ads", "Google Maps", "Florida Bar directory", "Chamber", "Bar association", "BNI", "Referral partner", "Personal network", "Office Hours", "Website", "Existing client", "Other"],
-    "town": ["Coral Springs", "Parkland", "Coconut Creek", "Margate", "Tamarac", "Pompano Beach", "Deerfield Beach", "Boca Raton", "Lighthouse Point", "Oakland Park", "Plantation", "Fort Lauderdale", "Other"]
+    "stage": [
+      "Prospect",
+      "Contacted",
+      "Conversation",
+      "Discovery",
+      "Proposal",
+      "Won",
+      "Lost",
+      "Nurture"
+    ],
+    "channel": [
+      "Email",
+      "LinkedIn",
+      "Call",
+      "Drop-in",
+      "Warm intro ask",
+      "Meeting",
+      "Office Hours",
+      "Other"
+    ],
+    "outcome": [
+      "Sent",
+      "No answer",
+      "Left message",
+      "Replied",
+      "Booked free hour",
+      "Free hour held",
+      "Paid next step agreed",
+      "Review requested",
+      "Not interested",
+      "Other"
+    ],
+    "source": [
+      "Brian intro",
+      "Google Ads",
+      "Google Maps",
+      "Florida Bar directory",
+      "Chamber",
+      "Bar association",
+      "BNI",
+      "Referral partner",
+      "Personal network",
+      "Office Hours",
+      "Website",
+      "Existing client",
+      "Other"
+    ],
+    "town": [
+      "Coral Springs",
+      "Parkland",
+      "Coconut Creek",
+      "Margate",
+      "Tamarac",
+      "Pompano Beach",
+      "Deerfield Beach",
+      "Boca Raton",
+      "Lighthouse Point",
+      "Oakland Park",
+      "Plantation",
+      "Fort Lauderdale",
+      "Other"
+    ],
+    "search_town": [
+      "Parkland",
+      "Coral Springs",
+      "Coconut Creek",
+      "Margate",
+      "Deerfield Beach",
+      "Boca Raton"
+    ],
+    "exclude_keyword": [
+      "Edward Jones",
+      "State Farm",
+      "Allstate",
+      "GreatFlorida",
+      "Estrella Insurance",
+      "Acrisure",
+      "First American Title",
+      "Fidelity National",
+      "Chicago Title",
+      "Stewart Title",
+      "Old Republic",
+      "RealManage",
+      "FirstService",
+      "Intempus",
+      "CrossCountry Mortgage",
+      "Edelman",
+      "H&R Block",
+      "Jackson Hewitt",
+      "Liberty Tax",
+      "Ameriprise",
+      "Northwestern Mutual",
+      "Farmers Insurance",
+      "Nationwide",
+      "Tags & Title",
+      "Keller Williams",
+      "Coldwell Banker",
+      "Compass",
+      "eXp Realty",
+      "Rocket Mortgage"
+    ]
   },
   "app_settings": {
     "home_address": "",
@@ -48,6 +289,87 @@
     "proof_line": "I helped a Coral Springs real estate firm set up AI desks for closings and evictions on the tools it already pays for.",
     "touch_channels": "Email,LinkedIn,Call,Drop-in",
     "skip_weekends": "yes",
-    "ads_monthly_budget": ""
-  }
+    "ads_monthly_budget": "",
+    "search_radius_mi": "10",
+    "weekly_new_starts": "25",
+    "places_pages_per_search": "1"
+  },
+  "lead_searches": [
+    [
+      "real estate closing attorney",
+      "Real estate law"
+    ],
+    [
+      "real estate attorney",
+      "Real estate law"
+    ],
+    [
+      "landlord tenant eviction attorney",
+      "Landlord-tenant law"
+    ],
+    [
+      "estate planning attorney",
+      "Estate planning law"
+    ],
+    [
+      "probate attorney",
+      "Estate planning law"
+    ],
+    [
+      "family law attorney",
+      "Family law"
+    ],
+    [
+      "title company",
+      "Title and escrow"
+    ],
+    [
+      "title and escrow company",
+      "Title and escrow"
+    ],
+    [
+      "independent insurance agency",
+      "Insurance agency"
+    ],
+    [
+      "financial advisor",
+      "Financial advisor (RIA)"
+    ],
+    [
+      "mortgage broker",
+      "Mortgage broker"
+    ],
+    [
+      "property management company",
+      "Property management"
+    ],
+    [
+      "real estate brokerage",
+      "Real estate brokerage"
+    ],
+    [
+      "CPA firm",
+      "CPA and bookkeeping"
+    ],
+    [
+      "bookkeeping service",
+      "CPA and bookkeeping"
+    ],
+    [
+      "architecture firm",
+      "Architecture and engineering"
+    ],
+    [
+      "engineering firm",
+      "Architecture and engineering"
+    ],
+    [
+      "marketing agency",
+      "Marketing agency"
+    ],
+    [
+      "HR consulting and payroll",
+      "HR and staffing"
+    ]
+  ]
 }

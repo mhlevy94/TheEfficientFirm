@@ -22,26 +22,58 @@ except Exception as e:  # bad connection string, paused project, etc.
     st.stop()
 
 if not ready:
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    from lib import list_builder
+    from lib.prospecting import default_start
+
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date()
     st.title("Set up the database")
-    st.write("This database is empty. Setup creates the tables and security settings, loads the default "
-             "settings, and imports your firm list. Your firm list and home address are not in the code "
-             "repository; they go straight into your database from here.")
+    st.write("Setup creates the tables and security settings, then builds your prospect list fresh from "
+             "Google Maps: every saved search (law firms, title companies, insurance, CPAs and more) in each "
+             "nearby town, within your radius, with national chains filtered out. Nothing comes from a file.")
     dflt = db.secret_defaults()
+    if not list_builder.places_key():
+        st.warning("Add your Google Places key to the app's secrets ([google] places_api_key) to build the list. "
+                   "You can also set up now and build the list later from the Lead finder page.")
     with st.form("setup"):
-        firms_file = st.file_uploader("Firm list (firms.csv)", type="csv")
         c1, c2, c3 = st.columns([3, 1, 1])
         home = c1.text_input("Home address (for distances and drop-in routes)", dflt.get("home_address", ""))
         lat = c2.text_input("Home latitude", dflt.get("home_lat", ""))
         lon = c3.text_input("Home longitude", dflt.get("home_lon", ""))
         sender = st.text_input("Your name (signs drafted emails)", dflt.get("sender_name", ""))
+        c4, c5, c6 = st.columns(3)
+        radius = c4.number_input("Radius (miles)", 1, 25, 10)
+        per_week = c5.number_input("New firms to start each week", 5, 100, 25)
+        start = c6.date_input("First sequence starts", default_start(today), format="MM/DD/YYYY")
+        clients = st.text_area("Existing clients (one name per line; marked Won instead of scheduled)", height=70)
+        build = st.checkbox("Build the prospect list from Google Maps now", value=bool(list_builder.places_key()))
         if st.form_submit_button("Set up now", type="primary"):
-            with st.spinner("Creating tables and loading firms..."):
-                added = seed(db.engine(),
-                             firms_csv=firms_file.getvalue().decode("utf-8-sig") if firms_file else "",
-                             app_settings={"home_address": home, "home_lat": lat, "home_lon": lon,
-                                           "sender_name": sender})
+            with st.spinner("Creating tables..."):
+                seed(db.engine(), firms_csv="",
+                     app_settings={"home_address": home, "home_lat": lat, "home_lon": lon,
+                                   "sender_name": sender, "search_radius_mi": str(radius),
+                                   "weekly_new_starts": str(per_week)})
             st.cache_data.clear()
-            st.success(f"Done. Loaded {added} firms.")
+            if build and list_builder.places_key():
+                if not (lat and lon):
+                    st.error("Home latitude and longitude are needed to search around you.")
+                    st.stop()
+                settings = db.settings()
+                try:
+                    found = list_builder.find(settings, float(radius),
+                                              int(settings["app"].get("places_pages_per_search", 1)))
+                except Exception as e:
+                    st.error(f"Tables are ready, but the Google Maps search failed: {e}. "
+                             "Try again from the Lead finder page.")
+                    st.stop()
+                added = list_builder.save(settings, found, start, int(per_week),
+                                          [c for c in clients.splitlines() if c.strip()], today)
+                st.success(f"Done. Added {added} firms from Google Maps.")
+            else:
+                st.success("Tables are ready. Build the list any time from the Lead finder page.")
+            st.cache_data.clear()
             st.rerun()
     st.stop()
 

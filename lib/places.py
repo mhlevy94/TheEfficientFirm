@@ -1,4 +1,4 @@
-"""Google Places API (New) text search for the Lead finder page."""
+"""Google Places API (New) text search: the Lead finder page and the prospect-list builder."""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,7 @@ SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 FIELDS = ",".join([
     "places.id", "places.displayName", "places.formattedAddress", "places.location",
     "places.nationalPhoneNumber", "places.websiteUri", "places.primaryTypeDisplayName",
-    "places.businessStatus", "nextPageToken",
+    "places.businessStatus", "places.userRatingCount", "places.primaryType", "nextPageToken",
 ])
 
 
@@ -47,6 +47,9 @@ def search(api_key: str, query: str, lat: float, lon: float, radius_m: float = 1
                 "phone": p.get("nationalPhoneNumber"),
                 "website": p.get("websiteUri"),
                 "type": (p.get("primaryTypeDisplayName") or {}).get("text"),
+                "primary_type": p.get("primaryType"),
+                # Used only to estimate firm size (more clients served -> bigger office); never displayed.
+                "review_count": p.get("userRatingCount") or 0,
             })
         token = data.get("nextPageToken")
         if not token:

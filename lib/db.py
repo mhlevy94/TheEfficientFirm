@@ -104,6 +104,7 @@ def settings() -> dict[str, Any]:
         bands = pd.read_sql(sa.text("select * from size_bands order by sort"), conn)
         lists = pd.read_sql(sa.text("select * from list_values order by kind, sort, value"), conn)
         app = pd.read_sql(sa.text("select * from app_settings"), conn)
+        searches = pd.read_sql(sa.text("select * from lead_searches order by sort, query"), conn)
     return {
         "sequence": seq,
         "targets": targets,
@@ -111,6 +112,7 @@ def settings() -> dict[str, Any]:
         "size_bands": bands,
         "lists": {k: g["value"].tolist() for k, g in lists.groupby("kind")},
         "app": with_defaults(dict(zip(app["key"], app["value"]))),
+        "lead_searches": searches,
     }
 
 
@@ -148,6 +150,43 @@ def add_firm(values: dict) -> int:
         )
     _clear()
     return fid
+
+
+def add_firms(rows: list[dict]) -> int:
+    """Insert many firms in one transaction, skipping names already present. Returns the count added."""
+    added = 0
+    with engine().begin() as conn:
+        existing = {r[0] for r in conn.execute(sa.text("select lower(name) from firms"))}
+        for row in rows:
+            values = _clean({k: v for k, v in row.items() if k in FIRM_FIELDS})
+            if not values.get("name") or values["name"].lower() in existing:
+                continue
+            values.setdefault("stage", "Prospect")
+            cols = ", ".join(values)
+            fid = conn.execute(
+                sa.text(f"insert into firms ({cols}) values ({', '.join(':' + c for c in values)}) returning id"),
+                values,
+            ).scalar_one()
+            conn.execute(
+                sa.text("insert into stage_history (firm_id, from_stage, to_stage) values (:f, null, :s)"),
+                {"f": fid, "s": values["stage"]},
+            )
+            existing.add(values["name"].lower())
+            added += 1
+    _clear()
+    return added
+
+
+def known_firms() -> dict:
+    """Identifiers of firms already in the pipeline, for de-duplicating new search results."""
+    from lib.places import normalize_phone, normalize_site
+    f = read_sql("select name, place_id, phone, website from firms")
+    return {
+        "names": set(f["name"].dropna()),
+        "place_ids": set(f["place_id"].dropna()),
+        "phones": {normalize_phone(p) for p in f["phone"].dropna()},
+        "sites": {normalize_site(w) for w in f["website"].dropna()},
+    }
 
 
 def update_firm(firm_id: int, values: dict) -> None:
@@ -230,7 +269,7 @@ def save_draft(firm_id: int, subject: str, body: str, status: str = "Draft") -> 
 
 def replace_table(table: str, df: pd.DataFrame, key_cols: list[str]) -> None:
     """Replace a small settings table with the edited DataFrame."""
-    allowed = {"sequence_steps", "targets", "segments", "size_bands", "list_values"}
+    allowed = {"sequence_steps", "targets", "segments", "size_bands", "list_values", "lead_searches"}
     if table not in allowed:
         raise ValueError(table)
     df = df.dropna(subset=key_cols)
