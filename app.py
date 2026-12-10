@@ -26,13 +26,14 @@ if not ready:
     st.write("This database is empty. Setup creates the tables and security settings, loads the default "
              "settings, and imports your firm list. Your firm list and home address are not in the code "
              "repository; they go straight into your database from here.")
+    dflt = db.secret_defaults()
     with st.form("setup"):
         firms_file = st.file_uploader("Firm list (firms.csv)", type="csv")
         c1, c2, c3 = st.columns([3, 1, 1])
-        home = c1.text_input("Home address (for distances and drop-in routes)")
-        lat = c2.text_input("Home latitude")
-        lon = c3.text_input("Home longitude")
-        sender = st.text_input("Your name (signs drafted emails)")
+        home = c1.text_input("Home address (for distances and drop-in routes)", dflt.get("home_address", ""))
+        lat = c2.text_input("Home latitude", dflt.get("home_lat", ""))
+        lon = c3.text_input("Home longitude", dflt.get("home_lon", ""))
+        sender = st.text_input("Your name (signs drafted emails)", dflt.get("sender_name", ""))
         if st.form_submit_button("Set up now", type="primary"):
             with st.spinner("Creating tables and loading firms..."):
                 added = seed(db.engine(),

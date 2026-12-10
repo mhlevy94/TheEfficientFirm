@@ -66,6 +66,7 @@ with me_tab:
         }
         for k, label in labels.items():
             vals[k] = st.text_input(label, app.get(k, "") or "")
+        st.caption("Blank fields fall back to the defaults in the app's secrets ([defaults] section).")
         if st.form_submit_button("Save", type="primary"):
             db.set_app_settings(vals)
             st.toast("Saved")

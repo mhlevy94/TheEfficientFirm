@@ -34,7 +34,7 @@ The schema turns on row level security for every table, so Supabase's public RES
 
 ### 2. Deploy (Streamlit Community Cloud, free)
 1. Go to [share.streamlit.io](https://share.streamlit.io), sign in with GitHub, click **Create app**, choose this repo, branch `main`, file `app.py`.
-2. Advanced settings → **Secrets**: paste the contents of `.streamlit/secrets.toml.example` with your real values.
+2. Advanced settings → **Secrets**: paste the contents of `.streamlit/secrets.toml.example` with your real values. The `[defaults]` section holds your home address and name, so they stay out of this public repo and can still be changed on the Settings page.
 3. The repository is public, so the app is too: the `[app] password` in secrets is what keeps it closed. Use a long one. All business data lives in Supabase, never in the repo.
 
 ### 3. Optional keys

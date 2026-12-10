@@ -72,6 +72,28 @@ def drafts(firm_id: int) -> pd.DataFrame:
     )
 
 
+PERSONAL_DEFAULT_KEYS = ("home_address", "home_lat", "home_lon", "sender_name", "sender_email",
+                         "business_address")
+
+
+def secret_defaults() -> dict[str, str]:
+    """Personal defaults kept in Streamlit secrets ([defaults]), never in the public repo."""
+    try:
+        d = st.secrets["defaults"]
+    except Exception:
+        return {}
+    return {k: str(d[k]) for k in PERSONAL_DEFAULT_KEYS if k in d and str(d[k]).strip()}
+
+
+def with_defaults(app: dict) -> dict:
+    """Values saved on the Settings page win; empty ones fall back to the secrets defaults."""
+    out = dict(app)
+    for k, v in secret_defaults().items():
+        if not (out.get(k) or "").strip():
+            out[k] = v
+    return out
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def settings() -> dict[str, Any]:
     """All settings tables in one dict."""
@@ -88,7 +110,7 @@ def settings() -> dict[str, Any]:
         "segments": segs,
         "size_bands": bands,
         "lists": {k: g["value"].tolist() for k, g in lists.groupby("kind")},
-        "app": dict(zip(app["key"], app["value"])),
+        "app": with_defaults(dict(zip(app["key"], app["value"]))),
     }
 
 
