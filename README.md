@@ -43,9 +43,9 @@ The schema turns on row level security for every table, so Supabase's public RES
 
 ### 4. Google Ads sync
 No developer token needed: a script that runs inside your Google Ads account sends the numbers to Supabase each day.
-1. Supabase → Project Settings → API: copy the **Project URL** and the **anon public** key.
+1. Supabase → Project Settings → API: copy the **Project URL** and the **publishable** key (or the legacy **anon public** key).
 2. Google Ads → Tools → Bulk actions → **Scripts** → **+** → paste `scripts/google_ads_sync.js`.
-3. Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY`, click **Authorize**, then **Preview**. The log should say "Synced N campaign-days".
+3. Fill in `SUPABASE_URL` and `SUPABASE_KEY`, click **Authorize**, then **Preview**. The log should say "Synced N campaign-days".
 4. Save, and set **Frequency: Daily**.
 5. In the app, Settings → "You and your business": enter your monthly ad budget for pacing.
 

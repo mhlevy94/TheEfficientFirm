@@ -6,11 +6,11 @@
  * and set the frequency to Daily (e.g. 6 AM).
  *
  * It sends the last 30 days of campaign stats every run, so late conversions and
- * cost corrections are picked up. It only writes ad stats: the anon key can call
+ * cost corrections are picked up. It only writes ad stats: the publishable key can call
  * the sync_ads function and nothing else.
  */
 var SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';   // Supabase > Project Settings > API > Project URL
-var SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';              // Supabase > Project Settings > API > anon public key
+var SUPABASE_KEY = 'YOUR-PUBLISHABLE-KEY';   // Supabase > Project Settings > API Keys > publishable key (sb_publishable_...) or legacy anon key
 var DAYS = 30;
 
 function main() {
@@ -52,7 +52,9 @@ function main() {
   var resp = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/sync_ads', {
     method: 'post',
     contentType: 'application/json',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
+    headers: SUPABASE_KEY.indexOf('sb_') === 0
+      ? { apikey: SUPABASE_KEY }                                            // new publishable key
+      : { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },  // legacy anon JWT
     payload: JSON.stringify({ payload: rows }),
     muteHttpExceptions: true
   });
